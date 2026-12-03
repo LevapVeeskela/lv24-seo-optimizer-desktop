@@ -69,6 +69,23 @@ describe("cliRun", () => {
     }
   });
 
+  it("preserves an ambiguous engine write as non-retryable", async () => {
+    const error = {
+      code: "WRITE_OUTCOME_UNKNOWN",
+      message: "provider write outcome is unknown or still in flight; replay blocked",
+      retryable: false,
+      next_action: "reconcile the provider state before any further write",
+    };
+    invokeMock.mockResolvedValue({
+      exitCode: 1,
+      envelope: { ok: false, error, meta: { version: "0.16.0" }, warnings: [] },
+    });
+    const result = await cliRun("indexnow_submit");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toEqual(error);
+    }
+  });
   it("marks only a transport failure as retryable", async () => {
     invokeMock.mockRejectedValue({
       code: "SHELL_UNAVAILABLE",
