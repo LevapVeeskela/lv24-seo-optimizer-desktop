@@ -11,8 +11,8 @@
   "targets": {
     "x86_64-pc-windows-msvc": {
       "path": "lv24-seo/lv24-seo.exe",
-      "sha256": null,
-      "size": null
+      "sha256": "2394b8c91c279c88a68e96f08579561932fcc08b993c2d23f121cd47576bc33f",
+      "size": 14659084
     },
     "x86_64-unknown-linux-gnu": {
       "path": "lv24-seo/lv24-seo",
