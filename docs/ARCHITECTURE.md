@@ -1,7 +1,7 @@
 # Architecture
 
 Status: canonical system design for **LV24 SEO Optimizer Desktop `0.9.9`** (2026-11-20). The bundled
-engine is `lv24-seo 0.15.3`; `MIN_ENGINE_VERSION` is `0.15.3`. The product front door is
+engine is `lv24-seo 0.15.3`; `MIN_ENGINE_VERSION` is `0.16.0` in the source candidate. The product front door is
 [`../README.md`](../README.md), the agent contract is [`../AGENTS.md`](../AGENTS.md), and the
 command-by-command implementation contract is
 [`architecture-details.md`](architecture-details.md). Diagram sources are in
@@ -124,7 +124,7 @@ Resolution order:
 6. `PATH`, only when `LV24_SEO_ALLOW_PATH_ENGINE=1` is set; a stray `lv24-seo` is otherwise ignored.
 
 Nothing is downloaded automatically. The shell runs `lv24-seo version --json`, records path, source
-and version, and compares the version with `MIN_ENGINE_VERSION` (`0.15.3`). An older engine is marked
+and version, and compares the version with `MIN_ENGINE_VERSION` (`0.16.0`). An older engine is marked
 `compatible: false`; the UI treats it as offline and shows the standard notice. It does not silently
 run an older engine or fake a compatibility dialog. A newer engine passes the gate but is not the
 release-tested pin. Source labels are `env`, `bundled`, `bundled-flat`, `appimage`, `sibling` and
@@ -282,3 +282,6 @@ The desktop never uploads provider data. The only automatic network request is t
 - Release runbook: [`release.md`](release.md) · security model: [`security.md`](security.md) ·
   configuration reference: [`configuration.md`](configuration.md).
 - Brain project: `lv24-seo-optimizer-desktop` — durable decisions, attempts and handoffs.
+
+
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.

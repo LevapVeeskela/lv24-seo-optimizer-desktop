@@ -1,0 +1,81 @@
+{
+  "data": {
+    "attempt": {
+      "claimed_at": "<TIMESTAMP>",
+      "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": 1,
+      "kind": "recrawl",
+      "period": "fixture",
+      "property_id": "https:example.com:443"
+    },
+    "handoff": null,
+    "items": [
+      {
+        "attempt_id": 1,
+        "error_code": null,
+        "finished_at": "<TIMESTAMP>",
+        "operator_evidence_ref": null,
+        "operator_reconciled_at": null,
+        "operator_resolution": null,
+        "ordinal": 0,
+        "quota_remainder": null,
+        "started_at": "<TIMESTAMP>",
+        "status": "accepted",
+        "task_id": "fixture-receipt",
+        "url": "https://example.com/a"
+      },
+      {
+        "attempt_id": 1,
+        "error_code": null,
+        "finished_at": null,
+        "operator_evidence_ref": null,
+        "operator_reconciled_at": null,
+        "operator_resolution": null,
+        "ordinal": 1,
+        "quota_remainder": null,
+        "started_at": "<TIMESTAMP>",
+        "status": "dispatching",
+        "task_id": null,
+        "url": "https://example.com/b"
+      },
+      {
+        "attempt_id": 1,
+        "error_code": null,
+        "finished_at": null,
+        "operator_evidence_ref": null,
+        "operator_reconciled_at": null,
+        "operator_resolution": null,
+        "ordinal": 2,
+        "quota_remainder": null,
+        "started_at": null,
+        "status": "planned",
+        "task_id": null,
+        "url": "https://example.com/c"
+      }
+    ],
+    "predecessor": null,
+    "recovery": {
+      "counts": {
+        "do_not_replay": 1,
+        "no_dispatch_intent": 1,
+        "unresolved": 1
+      },
+      "dispatch_authorized": false
+    },
+    "settlement": null
+  },
+  "meta": {
+    "data_age_days": null,
+    "limit": 50,
+    "limitations": [
+      "automated_indexing_only",
+      "dispatch_intent_not_receipt"
+    ],
+    "offset": 0,
+    "total": 3,
+    "truncated": false,
+    "version": "0.16.0"
+  },
+  "ok": true,
+  "warnings": []
+}

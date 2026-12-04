@@ -46,6 +46,8 @@ export const CLI_COMMAND_IDS = [
   "cwv_history",
   "indexing_status",
   "indexing_history",
+  "indexing_write_attempts",
+  "report_delivery_attempts",
   "schedule_status",
 ] as const;
 

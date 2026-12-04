@@ -11,6 +11,7 @@ import {
   IndexingAutomationCard,
   IndexingStatusStore,
 } from "@/features/indexing-status";
+import { RecoveryLedgerCard } from "@/features/indexing-status/ui/RecoveryLedgerCard";
 import { McpConfigPanel } from "@/features/mcp-config";
 import { SchedulePanel } from "@/features/schedule";
 
@@ -59,6 +60,7 @@ export const IntegrationsPage = observer(function IntegrationsPage() {
         loading={engine.loading}
         platform={engine.status?.platform ?? null}
       />
+      <RecoveryLedgerCard configPath={configPath} blocked={blocked} />
       <IndexingPanel />
       <SchedulePanel />
       <BackupPanel />

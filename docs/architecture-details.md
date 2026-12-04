@@ -315,7 +315,7 @@ The AppImage step is the fallback that keeps an AppImage build from silently dro
 `resource_dir()` points somewhere other than the mounted engine tree.
 
 Nothing is downloaded automatically. The shell runs `lv24-seo version --json`, records the path,
-source and version, and compares the version with `MIN_ENGINE_VERSION` (`0.15.3`). An older engine is
+source and version, and compares the version with `MIN_ENGINE_VERSION` (`0.16.0`). An older engine is
 marked `compatible: false`; the UI treats the engine as offline and shows the standard offline
 notice. It does not silently downgrade or run the command. A newer engine passes the gate but is not
 the release-tested pin.
@@ -512,3 +512,6 @@ archive in the release gate; `latest.json` is validated against `contracts/lates
 the draft is created.
 
 See [`docs/release.md`](release.md) and [`docs/security.md`](security.md).
+
+
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.

@@ -28,3 +28,6 @@
   reports, SQLite schema and write gates.
 - [Engine MCP surface](https://github.com/LevapVeeskela/lv24-seo-optimizer/blob/main/docs/mcp.md):
   12 tools, 3 resources, 3 prompts.
+
+
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.

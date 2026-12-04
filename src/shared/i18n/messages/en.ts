@@ -1827,6 +1827,23 @@ export const en = {
   "indexingAuto.dataAgeUnknown": "not reported",
   "indexingAuto.limitations": "Limitations",
   "indexingAuto.noLimitations": "The engine reported no limitations.",
+  "recovery.title": "Recovery evidence",
+  "recovery.hint": "Local read-only ledger. Dispatch intent is not a provider receipt; no action here sends or reconciles.",
+  "recovery.unavailable": "Unavailable until a compatible engine and workspace are ready.",
+  "recovery.refresh": "Refresh",
+  "recovery.indexing": "Indexing attempts",
+  "recovery.delivery": "Report delivery",
+  "recovery.back": "Back to attempts",
+  "recovery.attempt": "Attempt #{id}",
+  "recovery.loading": "Reading local ledger…",
+  "recovery.error": "Could not read the ledger.",
+  "recovery.categories": "Evidence categories",
+  "recovery.noDispatch": "Candidates do not authorize dispatch. Reconciliation requires independent evidence and stopped workers.",
+  "recovery.empty": "No entries in this page.",
+  "recovery.open": "Inspect",
+  "recovery.previous": "Previous",
+  "recovery.next": "Next",
+  "recovery.range": "{start}–{end} of {total}",
 } as const;
 
 export type MessageKey = keyof typeof en;

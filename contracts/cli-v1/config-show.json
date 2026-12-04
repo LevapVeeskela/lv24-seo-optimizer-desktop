@@ -20,8 +20,10 @@
       },
       "crawl": {
         "concurrency": 4,
+        "csp_allow_style_attr_inline": false,
         "max_urls": 500,
         "respect_robots": true,
+        "title_max_length": 60,
         "user_agent": "lv24-seo/0.1"
       },
       "indexing": {
@@ -86,7 +88,7 @@
   },
   "meta": {
     "redacted": true,
-    "version": "0.15.3"
+    "version": "0.16.0"
   },
   "ok": true,
   "warnings": []

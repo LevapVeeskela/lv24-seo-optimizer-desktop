@@ -66,6 +66,9 @@ FIXTURES: tuple[Fixture, ...] = (
         0,
     ),
     Fixture("report-diff-no-store", ["report", "diff", "--json"], 2),
+    Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
+    Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
+    Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
 )
 
 
@@ -314,6 +317,25 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
         env = _clean_env(home)
 
         for fixture in FIXTURES:
+            if fixture.name == "indexing-write-attempts":
+                # The previous fixtures intentionally exercise the no-store path.
+                # Seed only this temporary local database, never dispatch anything.
+                from lv24_seo.store import Store
+                data_dir = workspace / "data"
+                data_dir.mkdir(exist_ok=True)
+                with Store(data_dir / "seo.sqlite3") as store:
+                    assert store.claim_provider_write(
+                        "recrawl", "https:example.com:443", "fixture", "a" * 64,
+                        attempt_urls=["https://example.com/a", "https://example.com/b", "https://example.com/c"],
+                    ) == "claimed"
+                    attempt = store.active_indexing_attempt("recrawl", "https:example.com:443", "fixture", "a" * 64)
+                    store.begin_indexing_dispatch(attempt, 0, "https://example.com/a")
+                    store.finish_indexing_dispatch(attempt, 0, "https://example.com/a", "accepted", task_id="fixture-receipt")
+                    store.begin_indexing_dispatch(attempt, 1, "https://example.com/b")
+                    status, attempt_id = store.claim_report_delivery(
+                        "weekly", "sc-domain:example.com", "fixture", "b" * 64, "email"
+                    )
+                    assert status == "claimed" and attempt_id == 1
             payload, code, stderr = _run(fixture.command, cwd=workspace, env=env)
             if payload is None:
                 detail = f"; stderr: {stderr[:500]}" if stderr else ""

@@ -137,6 +137,10 @@ pub enum CliCommandId {
     IndexingStatus,
     /// Read-only record of past indexing runs.
     IndexingHistory,
+    /// Local durable indexing evidence, never dispatches.
+    IndexingWriteAttempts,
+    /// Local report delivery attempts, never sends.
+    ReportDeliveryAttempts,
     /// Read-only host scheduler state for one job kind; installs nothing.
     ScheduleStatus,
     /// Internal commands used by dedicated auth commands; they are deliberately
@@ -207,6 +211,8 @@ impl CliCommandId {
             "cwv_history" => Ok(Self::CwvHistory),
             "indexing_status" => Ok(Self::IndexingStatus),
             "indexing_history" => Ok(Self::IndexingHistory),
+            "indexing_write_attempts" => Ok(Self::IndexingWriteAttempts),
+            "report_delivery_attempts" => Ok(Self::ReportDeliveryAttempts),
             "schedule_status" => Ok(Self::ScheduleStatus),
             other => Err(AppError::new(
                 "INVALID_COMMAND",
@@ -226,7 +232,7 @@ impl CliCommandId {
                     "bing_joins", "metrika_pages", "metrika_goals",
                     "metrika_devices", "metrika_countries", "metrika_engagement",
                     "metrika_bytime", "cwv_audits", "cwv_history",
-                    "indexing_status", "indexing_history", "schedule_status"
+                    "indexing_status", "indexing_history", "indexing_write_attempts", "report_delivery_attempts", "schedule_status"
                 ]
             }))),
         }
@@ -280,6 +286,8 @@ impl CliCommandId {
             Self::CwvHistory => "cwv_history",
             Self::IndexingStatus => "indexing_status",
             Self::IndexingHistory => "indexing_history",
+            Self::IndexingWriteAttempts => "indexing_write_attempts",
+            Self::ReportDeliveryAttempts => "report_delivery_attempts",
             Self::ScheduleStatus => "schedule_status",
             Self::AuthSet => "auth_set",
             Self::AuthLogout => "auth_delete",
@@ -357,6 +365,8 @@ impl CliCommandId {
                 | Self::CwvHistory
                 | Self::IndexingStatus
                 | Self::IndexingHistory
+                | Self::IndexingWriteAttempts
+                | Self::ReportDeliveryAttempts
                 | Self::ScheduleStatus
         )
     }
@@ -398,6 +408,8 @@ impl CliCommandId {
             // The indexing card reads the queue, history and host job state.
             | Self::IndexingStatus
             | Self::IndexingHistory
+            | Self::IndexingWriteAttempts
+            | Self::ReportDeliveryAttempts
             | Self::ScheduleStatus
             // A Lighthouse run (PSI) can take longer than a plain provider read.
             | Self::CwvAudits => Duration::from_secs(120),
@@ -1271,6 +1283,28 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::IndexingWriteAttempts | CliCommandId::ReportDeliveryAttempts => {
+            let mut argv = if command == CliCommandId::IndexingWriteAttempts {
+                vec!["indexing".into(), "write-attempts".into()]
+            } else {
+                vec![
+                    "report".into(),
+                    "delivery-attempts".into(),
+                    "--include-resolved".into(),
+                ]
+            };
+            if let Some(id) = args.id.as_deref() {
+                argv.extend(["--attempt-id".into(), id.into()]);
+            }
+            if let Some(limit) = args.limit {
+                argv.extend(["--limit".into(), limit.to_string()]);
+            }
+            if let Some(offset) = args.offset {
+                argv.extend(["--offset".into(), offset.to_string()]);
+            }
+            argv.push("--json".into());
+            argv
+        }
         CliCommandId::ScheduleStatus => {
             let kind = normalize_schedule_status_kind(args.kind.as_deref().unwrap_or(""))?;
             let mut argv = vec!["schedule".into(), "status".into(), "--kind".into(), kind];
@@ -1660,7 +1694,13 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
     // Diagnostics fields belong to the read-only platform reads. Every other
     // command rejects them here, so a new field cannot be ignored silently.
-    if !command.is_diagnostics() && args.has_diagnostic_args() {
+    if !command.is_diagnostics()
+        && !matches!(
+            command,
+            CliCommandId::IndexingWriteAttempts | CliCommandId::ReportDeliveryAttempts
+        )
+        && args.has_diagnostic_args()
+    {
         return reject("diagnostic arguments");
     }
 
@@ -2399,6 +2439,27 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             reject_unexpected_args(command, args, &["limit"])?;
             if let Some(limit) = args.limit {
                 validate_range(limit, 1, MAX_INDEXING_ROWS, "limit")?;
+            }
+        }
+        CliCommandId::IndexingWriteAttempts | CliCommandId::ReportDeliveryAttempts => {
+            if command == CliCommandId::IndexingWriteAttempts {
+                reject_unexpected_args(command, args, &["id", "limit", "offset"])?;
+                if let Some(id) = args.id.as_deref() {
+                    if id.is_empty()
+                        || !id.bytes().all(|b| b.is_ascii_digit())
+                        || id.parse::<i64>().ok().is_none_or(|n| n < 1)
+                    {
+                        return reject("invalid attempt id");
+                    }
+                }
+            } else {
+                reject_unexpected_args(command, args, &["limit", "offset"])?;
+            }
+            if let Some(limit) = args.limit {
+                validate_range(limit, 1, 500, "limit")?;
+            }
+            if let Some(offset) = args.offset {
+                validate_range(offset, 0, 1_000_000, "offset")?;
             }
         }
         CliCommandId::ScheduleStatus => {
@@ -4339,6 +4400,8 @@ mod tests {
             "cwv_history",
             "indexing_status",
             "indexing_history",
+            "indexing_write_attempts",
+            "report_delivery_attempts",
             "schedule_status",
         ] {
             assert_eq!(CliCommandId::parse(id).unwrap().id(), id);
@@ -7419,6 +7482,103 @@ mod tests {
     }
 
     #[test]
+    fn recovery_reads_are_strictly_allow_listed() {
+        let command = CliCommandId::IndexingWriteAttempts;
+        assert_eq!(
+            build_argv(
+                command,
+                &CliArgs {
+                    id: Some("42".into()),
+                    limit: Some(50),
+                    offset: Some(100),
+                    ..CliArgs::default()
+                }
+            )
+            .unwrap(),
+            vec![
+                "indexing",
+                "write-attempts",
+                "--attempt-id",
+                "42",
+                "--limit",
+                "50",
+                "--offset",
+                "100",
+                "--json"
+            ]
+        );
+        assert_eq!(
+            build_argv(CliCommandId::ReportDeliveryAttempts, &CliArgs::default()).unwrap(),
+            vec![
+                "report",
+                "delivery-attempts",
+                "--include-resolved",
+                "--json"
+            ]
+        );
+        for cmd in [command, CliCommandId::ReportDeliveryAttempts] {
+            assert!(cmd.requires_config());
+            assert_eq!(cmd.write_kind(), WriteKind::None);
+            for args in [
+                CliArgs {
+                    allow_write: Some(true),
+                    ..CliArgs::default()
+                },
+                CliArgs {
+                    confirm: Some("token".into()),
+                    ..CliArgs::default()
+                },
+                CliArgs {
+                    limit: Some(501),
+                    ..CliArgs::default()
+                },
+                CliArgs {
+                    offset: Some(1_000_001),
+                    ..CliArgs::default()
+                },
+                CliArgs {
+                    live: Some(true),
+                    ..CliArgs::default()
+                },
+                CliArgs {
+                    query: Some("unexpected".into()),
+                    ..CliArgs::default()
+                },
+            ] {
+                assert_eq!(
+                    build_argv(cmd, &args).unwrap_err().code(),
+                    "INVALID_ARGUMENT"
+                );
+            }
+        }
+        for id in ["0", "-1", "--allow-write", "1.2", "9223372036854775808"] {
+            assert!(build_argv(
+                command,
+                &CliArgs {
+                    id: Some(id.into()),
+                    ..CliArgs::default()
+                }
+            )
+            .is_err());
+        }
+        assert!(build_argv(
+            CliCommandId::ReportDeliveryAttempts,
+            &CliArgs {
+                id: Some("1".into()),
+                ..CliArgs::default()
+            }
+        )
+        .is_err());
+        for id in [
+            "indexing_resume_attempt",
+            "indexing_reconcile_item",
+            "report_reconcile_delivery",
+        ] {
+            assert!(CliCommandId::parse(id).is_err());
+        }
+    }
+
+    #[test]
     fn indexing_status_and_history_are_read_only() {
         assert_eq!(
             build_argv(CliCommandId::IndexingStatus, &CliArgs::default()).unwrap(),
@@ -7661,6 +7821,8 @@ mod tests {
             CliCommandId::BingQuota,
             CliCommandId::IndexingStatus,
             CliCommandId::IndexingHistory,
+            CliCommandId::IndexingWriteAttempts,
+            CliCommandId::ReportDeliveryAttempts,
             CliCommandId::ScheduleStatus,
         ] {
             assert_eq!(command.write_kind(), WriteKind::None, "{}", command.id());
