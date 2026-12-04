@@ -2,7 +2,7 @@
 
 ## Start here
 
-1. [`README.md`](README.md) — product, install, status (published `0.9.9`, source candidate engine `0.16.0`).
+1. [`README.md`](README.md) — product, install, status (published `0.9.9`, source candidate `0.10.0` / engine `0.16.0`).
 2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — trust boundary, envelope, engine gate, config
    writes, updates, invariants.
 3. [`docs/README.md`](docs/README.md) — doc map; [`docs/architecture/`](docs/architecture/README.md)

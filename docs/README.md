@@ -17,7 +17,7 @@ Read in this order:
 | [`configuration.md`](configuration.md) | settings model, patch/backup/atomic save, reserved fields |
 | [`security.md`](security.md) | threat model, secrets, path rules, CSP, update trust |
 | [`release.md`](release.md) | versioning, CI gates, manual release workflow, assets, rollback |
-| [`releases/`](releases/) | per-version release notes (`0.9.9` is current) |
+| [`releases/`](releases/) | per-version release notes (`0.10.0` candidate; `0.9.9` published) |
 
 ## Diagrams
 

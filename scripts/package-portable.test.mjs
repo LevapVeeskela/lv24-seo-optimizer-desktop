@@ -2,12 +2,14 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { cleanupTempDirs, runScript, tempDir, writeText } from "./release-fixtures.mjs";
 
 afterAll(cleanupTempDirs);
 
+const VERSION = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")).version;
 const TARGET = "x86_64-pc-windows-msvc";
 const PRODUCT_DIR = "LV24 SEO Optimizer";
 
@@ -36,7 +38,7 @@ function portableFixture() {
     engineDir,
     buildInfo,
     stageRoot: join(root, "release", "portable"),
-    zipPath: join(root, "release", "out", "LV24-SEO-Optimizer_0.9.9_x64-portable.zip"),
+    zipPath: join(root, "release", "out", `LV24-SEO-Optimizer_${VERSION}_x64-portable.zip`),
   };
 }
 
@@ -78,7 +80,7 @@ describe("package-portable", () => {
     );
 
     const readme = readFileSync(join(stageDir, "README.txt"), "utf8");
-    expect(readme).toContain("LV24 SEO Optimizer Desktop 0.9.9");
+    expect(readme).toContain(`LV24 SEO Optimizer Desktop ${VERSION}`);
     expect(readme).toContain("Engine: lv24-seo 0.5.2");
     expect(readme).toContain("Verify the SHA-256 checksum published with the release");
     expect(readme).toContain("\r\n");

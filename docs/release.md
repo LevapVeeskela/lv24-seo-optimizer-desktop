@@ -27,12 +27,12 @@ Auto-update is enabled for Windows NSIS, macOS `.app` and Linux AppImage. deb, r
 portable ZIP are manual-only; the UI disables in-app installation for those bundle types and links
 to the release page. `0.1.0` has no updater, so `0.1.0` users must install `0.9.9` manually once.
 
-Release preconditions (as used for `0.9.9`; update the version pins for the next release):
+Release preconditions (for the 0.10.0 candidate):
 
-- `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` all say `0.9.9`.
-- `scripts/cli-checksums.json` says `0.15.3` and the workflow runs with `engine_version=0.15.3`.
+- `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` all say `0.10.0`.
+- `scripts/cli-checksums.json` says `0.16.0` and the workflow runs with `engine_version=0.16.0`.
   The release gate rejects a mismatch.
-- `MIN_ENGINE_VERSION` in `src-tauri/src/commands.rs` is `0.15.3`, equal to the `0.9.9` bundle. An
+- `MIN_ENGINE_VERSION` in `src-tauri/src/commands.rs` is `0.16.0`, equal to the `0.10.0` bundle. An
   older engine is reported as incompatible; the desktop does not run commands against it. Verify the
   gate and the pin agree before publishing.
 - CI (web, Rust matrix, contract drift) is green on the exact release commit. The contracts were
@@ -584,18 +584,18 @@ The release job:
 ### Preflight (before running the workflow)
 
 - [ ] CI is green on the pull request that contains the release commit.
-- [ ] `package.json`, `tauri.conf.json`, `Cargo.toml` and the intended tag agree (`0.9.9`).
-- [ ] `scripts/cli-checksums.json` says `0.15.3` and `engine_version=0.15.3` will be supplied.
-- [ ] The `engine_version` workflow input default matches the pin (`0.15.3`); the release gate compares
+- [ ] `package.json`, `tauri.conf.json`, `Cargo.toml` and the intended tag agree (`0.10.0`).
+- [ ] `scripts/cli-checksums.json` says `0.16.0` and `engine_version=0.16.0` will be supplied.
+- [ ] The `engine_version` workflow input default matches the pin (`0.16.0`); the release gate compares
       it with `scripts/cli-checksums.json`.
 - [ ] Contracts were regenerated from the pinned engine and match
       `scripts/cli-checksums.json`.
-- [ ] `MIN_ENGINE_VERSION` is `0.15.3` and equals the pin.
+- [ ] `MIN_ENGINE_VERSION` is `0.16.0` and equals the pin.
 - [ ] The local release build you reviewed matches the pinned SHA-256 and size in
       `scripts/cli-checksums.json` (strict `verify-sidecar.mjs`), or that target is explicitly
-      `null` because its `0.15.3` sidecar has not been rebuilt yet. CI rebuilds are recorded, not
+      `null` because its `0.16.0` sidecar has not been rebuilt yet. CI rebuilds are recorded, not
       compared.
-- [ ] README, `docs/*`, `docs/releases/0.9.9.md`, changelog/release notes and the unsigned warning
+- [ ] README, `docs/*`, `docs/releases/0.10.0.md`, changelog/release notes and the unsigned warning
       are current.
 - [ ] No secrets, private keys or customer data are in the diff or fixtures.
 - [ ] The GitHub environment `desktop-release` exists with the owner as required reviewer.
@@ -604,7 +604,7 @@ The release job:
 
 ### Build-only run
 
-1. Run **Desktop build** with `publish=false`, `engine_version=0.15.3` and `signed=false`.
+1. Run **Desktop build** with `publish=false`, `engine_version=0.16.0` and `signed=false`.
 2. Wait for all four matrix jobs.
 3. Download each artifact.
 4. On a clean machine/VM per OS, install and launch **offline**:
@@ -616,14 +616,14 @@ The release job:
 5. Confirm the updater panel reports the bundle type correctly: NSIS/AppImage/app can update;
    portable/deb/rpm/MSI show the manual-only hint and link to the release page.
 6. Open `sidecar-checksums-<target>.json` from the artifact: `ok` is true, `hashPolicy` is
-   `rebuild`, `sha256` is a 64-hex digest, `size` is positive and `actualVersion` is `0.15.3`. It
+   `rebuild`, `sha256` is a 64-hex digest, `size` is positive and `actualVersion` is `0.16.0`. It
    will not equal the reviewed pin; that is expected.
 
 ### Publish run
 
 1. Update `scripts/cli-checksums.json` in a PR if the reviewed local build or engine pin changed;
    merge it.
-2. Run **Desktop build** with `publish=true`, the final `tag` (`v0.9.9`), `engine_version=0.15.3`
+2. Run **Desktop build** with `publish=true`, the final `tag` (`v0.10.0`), `engine_version=0.16.0`
    and `signed=false` (unless certificates are actually configured).
 3. Approve the `desktop-release` environment as the repository owner. The release job also requires
    the actor to be the repository owner; a non-owner run is skipped.

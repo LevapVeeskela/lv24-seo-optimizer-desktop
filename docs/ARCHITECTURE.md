@@ -1,7 +1,6 @@
 # Architecture
 
-Status: canonical system design for **LV24 SEO Optimizer Desktop `0.9.9`** (2026-11-20). The bundled
-engine is `lv24-seo 0.15.3`; `MIN_ENGINE_VERSION` is `0.16.0` in the source candidate. The product front door is
+Status: canonical system design for **LV24 SEO Optimizer Desktop `0.10.0` source candidate**. The engine pin and `MIN_ENGINE_VERSION` are `0.16.0`. The published 0.9.9 bundles 0.15.3. The product front door is
 [`../README.md`](../README.md), the agent contract is [`../AGENTS.md`](../AGENTS.md), and the
 command-by-command implementation contract is
 [`architecture-details.md`](architecture-details.md). Diagram sources are in
@@ -284,4 +283,4 @@ The desktop never uploads provider data. The only automatic network request is t
 - Brain project: `lv24-seo-optimizer-desktop` — durable decisions, attempts and handoffs.
 
 
-Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0.md for qualification and limitations.
