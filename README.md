@@ -6,7 +6,7 @@ telemetry, no local HTTP API, no SERP scraping.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)](#status)
-[![Engine: lv24-seo 0.15.3](https://img.shields.io/badge/engine-lv24--seo%200.15.3-informational.svg)](docs/releases/0.9.9.md)
+[![Source engine: lv24-seo 0.16.0](https://img.shields.io/badge/engine-lv24--seo%200.16.0-informational.svg)](docs/releases/0.10.0.md)
 
 **Docs:** [Architecture](docs/ARCHITECTURE.md) · [Agent entry](AGENTS.md) · [Engine repo](https://github.com/LevapVeeskela/lv24-seo-optimizer)
 
@@ -25,8 +25,8 @@ telemetry, no local HTTP API, no SERP scraping.
 
 | Item | Value |
 |---|---|
-| Version | `0.9.9` (2026-11-20) |
-| Ship state | pre-release; published on GitHub Releases for Windows x64, Linux x64 and macOS arm64/x64 |
+| Version | Source candidate `0.10.0`; published `0.9.9` (2026-11-20) |
+| Ship state | 0.10.0 pending release qualification; 0.9.9 remains published for Windows x64, Linux x64 and macOS arm64/x64 |
 | Visibility | public, Apache-2.0 |
 | Repo | <https://github.com/LevapVeeskela/lv24-seo-optimizer-desktop> |
 | Prod | none — local app; updater manifest at `releases/latest/download/latest.json` |
@@ -144,4 +144,4 @@ Apache-2.0. See [LICENSE](LICENSE). Provider data belongs to the property owner;
 not resell it.
 
 
-Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0.md for qualification and limitations.
