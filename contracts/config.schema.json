@@ -1,5 +1,5 @@
 {
-  "$comment": "Generated from lv24-seo 0.15.3 SeoConfig.model_json_schema(). Do not edit by hand.",
+  "$comment": "Generated from lv24-seo 0.16.0 SeoConfig.model_json_schema(). Do not edit by hand.",
   "$defs": {
     "AuthConfig": {
       "additionalProperties": false,
@@ -40,13 +40,18 @@
     },
     "CrawlConfig": {
       "additionalProperties": false,
-      "description": "Crawler limits. ``respect_robots`` stays on unless a user opts out explicitly.\n\nCrawling is serial with polite pacing (robots ``Crawl-delay`` between\nrequests); ``concurrency`` is reserved for a future bounded worker pool and\ncurrently has no effect on execution.",
+      "description": "Crawler limits. ``respect_robots`` stays on unless a user opts out explicitly.\n\nCrawling is serial with polite pacing (robots ``Crawl-delay`` between\nrequests); ``concurrency`` is reserved for a future bounded worker pool and\ncurrently has no effect on execution.\n\n``title_max_length`` is the upper bound used by the ``title-length`` rule.\nThe 60-character default matches Google's truncation guidance; a site with a\ndeliberately longer CMS template can raise it.\n\n``csp_allow_style_attr_inline`` permits ``style-src-attr 'unsafe-inline'``\nwhen ``style-src`` itself is strict. It exists for the documented map-popup\nexception; every other unsafe token is still reported.",
       "properties": {
         "concurrency": {
           "default": 4,
           "minimum": 1,
           "title": "Concurrency",
           "type": "integer"
+        },
+        "csp_allow_style_attr_inline": {
+          "default": false,
+          "title": "Csp Allow Style Attr Inline",
+          "type": "boolean"
         },
         "max_urls": {
           "default": 500,
@@ -58,6 +63,12 @@
           "default": true,
           "title": "Respect Robots",
           "type": "boolean"
+        },
+        "title_max_length": {
+          "default": 60,
+          "minimum": 15,
+          "title": "Title Max Length",
+          "type": "integer"
         },
         "user_agent": {
           "default": "lv24-seo/0.1",
@@ -491,6 +502,11 @@
           },
           "title": "Goals",
           "type": "array"
+        },
+        "page_origin": {
+          "default": "",
+          "title": "Page Origin",
+          "type": "string"
         }
       },
       "title": "YandexMetrikaConfig",

@@ -1,0 +1,29 @@
+{
+  "data": {
+    "attempts": [
+      {
+        "channel": "email",
+        "claimed_at": "<TIMESTAMP>",
+        "content_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "evidence_ref": null,
+        "finished_at": null,
+        "id": 1,
+        "kind": "weekly",
+        "period": "fixture",
+        "property_id": "sc-domain:example.com",
+        "reconciled_at": null,
+        "reconciled_from": null,
+        "status": "pending"
+      }
+    ]
+  },
+  "meta": {
+    "limit": 50,
+    "offset": 0,
+    "total": 1,
+    "truncated": false,
+    "version": "0.16.0"
+  },
+  "ok": true,
+  "warnings": []
+}

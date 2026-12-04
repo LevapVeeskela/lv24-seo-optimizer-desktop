@@ -1,0 +1,28 @@
+{
+  "data": {
+    "attempts": [
+      {
+        "claimed_at": "<TIMESTAMP>",
+        "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": 1,
+        "kind": "recrawl",
+        "period": "fixture",
+        "property_id": "https:example.com:443"
+      }
+    ]
+  },
+  "meta": {
+    "data_age_days": null,
+    "limit": 50,
+    "limitations": [
+      "automated_indexing_only",
+      "dispatch_intent_not_receipt"
+    ],
+    "offset": 0,
+    "total": 1,
+    "truncated": false,
+    "version": "0.16.0"
+  },
+  "ok": true,
+  "warnings": []
+}

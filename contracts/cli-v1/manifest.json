@@ -27,6 +27,34 @@
       "exitCode": 0,
       "file": "doctor.json"
     },
+    "indexing-write-attempts": {
+      "command": [
+        "indexing",
+        "write-attempts",
+        "--limit",
+        "50",
+        "--offset",
+        "0",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "indexing-write-attempts.json"
+    },
+    "indexing-write-items": {
+      "command": [
+        "indexing",
+        "write-attempts",
+        "--attempt-id",
+        "1",
+        "--limit",
+        "50",
+        "--offset",
+        "0",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "indexing-write-items.json"
+    },
     "properties": {
       "command": [
         "properties",
@@ -34,6 +62,20 @@
       ],
       "exitCode": 0,
       "file": "properties.json"
+    },
+    "report-delivery-attempts": {
+      "command": [
+        "report",
+        "delivery-attempts",
+        "--include-resolved",
+        "--limit",
+        "50",
+        "--offset",
+        "0",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "report-delivery-attempts.json"
     },
     "report-diff-no-store": {
       "command": [
@@ -87,5 +129,5 @@
     "workspace": "<WORKSPACE>"
   },
   "schemaVersion": 1,
-  "version": "0.15.3"
+  "version": "0.16.0"
 }

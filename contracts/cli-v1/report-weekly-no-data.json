@@ -5,7 +5,8 @@
     "kind": "weekly",
     "limitations": [
       "no source returned usable rows; report is a no-data fallback",
-      "headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total"
+      "headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total",
+      "stored issues unavailable: no workspace ledger"
     ],
     "period": {
       "end": "<DATE>",
@@ -39,10 +40,10 @@
       {
         "key": "issues",
         "notes": [
-          "no issue rows were provided"
+          "Stored issues could not be read; no site-health conclusion is possible."
         ],
         "rows": [],
-        "summary": "No issues reported",
+        "summary": "Stored issue evidence unavailable",
         "title": "Issues by severity"
       },
       {
@@ -52,7 +53,8 @@
           "yandex: missing (no rows)",
           "metrika: missing (no rows)",
           "limitation: no source returned usable rows; report is a no-data fallback",
-          "limitation: headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total"
+          "limitation: headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total",
+          "limitation: stored issues unavailable: no workspace ledger"
         ],
         "rows": [
           {
@@ -91,9 +93,16 @@
   "meta": {
     "complete": false,
     "data_age_days": 0,
+    "gsc_evidence": [],
+    "issues_coverage": {
+      "minimum_total": null,
+      "observed": null,
+      "status": "unavailable"
+    },
     "limitations": [
       "no source returned usable rows; report is a no-data fallback",
-      "headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total"
+      "headline delta unavailable: no comparable GSC windows; per-engine numbers are shown without a total",
+      "stored issues unavailable: no workspace ledger"
     ],
     "locale": "ru",
     "period": {
@@ -111,7 +120,7 @@
     "sources_incomplete": [],
     "sources_missing": [],
     "truncated": false,
-    "version": "0.15.3"
+    "version": "0.16.0"
   },
   "ok": true,
   "warnings": [

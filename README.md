@@ -30,7 +30,7 @@ telemetry, no local HTTP API, no SERP scraping.
 | Visibility | public, Apache-2.0 |
 | Repo | <https://github.com/LevapVeeskela/lv24-seo-optimizer-desktop> |
 | Prod | none — local app; updater manifest at `releases/latest/download/latest.json` |
-| Engine | bundles `lv24-seo 0.15.3`; `MIN_ENGINE_VERSION = 0.15.3` |
+| Engine | published 0.9.9 bundles 0.15.3; source candidate requires 0.16.0 |
 | Auto-update | Windows NSIS, macOS `.app`, Linux AppImage; deb/rpm/portable ZIP are manual |
 
 ## At a glance
@@ -84,7 +84,7 @@ $env:LV24_SEO_BIN = "C:\path\to\lv24-seo.exe"; npm run tauri dev
 
 The shell resolves `LV24_SEO_BIN`, the bundled `engine/lv24-seo/` resource, a flat `lv24-seo/`
 resource, a Linux AppImage tree, or a sibling `lv24-seo/` folder. An `lv24-seo` on `PATH` is ignored
-unless `LV24_SEO_ALLOW_PATH_ENGINE=1` is set. An engine older than `0.15.3` is reported as
+unless `LV24_SEO_ALLOW_PATH_ENGINE=1` is set. An engine older than `0.16.0` is reported as
 incompatible; nothing is downloaded automatically.
 
 ## Architecture in five lines
@@ -142,3 +142,6 @@ engine field and never hand-edit a generated fixture.
 
 Apache-2.0. See [LICENSE](LICENSE). Provider data belongs to the property owner; this project does
 not resell it.
+
+
+Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0-candidate.md for qualification and limitations.
