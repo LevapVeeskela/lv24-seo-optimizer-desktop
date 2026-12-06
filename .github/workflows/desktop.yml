@@ -256,18 +256,6 @@ jobs:
         run: |
           node -e "require('fs').mkdirSync('release', { recursive: true })"
 
-      - name: Verify sidecar and record the built checksum
-        # PyInstaller onedir output is not byte-reproducible, so a CI rebuild
-        # cannot match the reviewed local pin. --no-hash still verifies the
-        # target, executable and engine version, and records the actual SHA-256.
-        run: >
-          node scripts/verify-sidecar.mjs
-          --root src-tauri/engine
-          --target "${{ matrix.target }}"
-          --engine-version "${{ inputs.engine_version }}"
-          --no-hash
-          --report "release/sidecar-checksums-${{ matrix.target }}.json"
-
       - name: Ad-hoc sign bundled macOS sidecar
         # Tauri copies engine/lv24-seo as a resource, not as nested code, so the
         # PyInstaller Mach-O tree must already carry an ad-hoc signature before
@@ -290,6 +278,19 @@ jobs:
             exit 1
           fi
           echo "ad-hoc signed $signed Mach-O files under $root"
+
+      - name: Verify sidecar and record the built checksum
+        # PyInstaller onedir output is not byte-reproducible, so a CI rebuild
+        # cannot match the reviewed local pin. Measure the executable after
+        # any ad-hoc signing, which may change its bytes. --no-hash still verifies
+        # the target, executable and engine version, and records the actual SHA-256.
+        run: >
+          node scripts/verify-sidecar.mjs
+          --root src-tauri/engine
+          --target "${{ matrix.target }}"
+          --engine-version "${{ inputs.engine_version }}"
+          --no-hash
+          --report "release/sidecar-checksums-${{ matrix.target }}.json"
 
       - name: Write CI Tauri config
         # The committed config enables updater artifacts. The CI override keeps
