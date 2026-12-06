@@ -19,6 +19,20 @@
       "exitCode": 0,
       "file": "config-show.json"
     },
+    "content-decay-partial": {
+      "command": [
+        "report",
+        "content-decay",
+        "--previous",
+        "3bc53a23c4d556c9b84abec7fd58dde03e67f816bbf975ff5ab48cd2b73fb5dd",
+        "--current",
+        "54242fee83ad498b8c4877ca57b847f7449a9d855873293e112e60dd8a66ccf7",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "content-decay-partial.json"
+    },
     "doctor": {
       "command": [
         "doctor",

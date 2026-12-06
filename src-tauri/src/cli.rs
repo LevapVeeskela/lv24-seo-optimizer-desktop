@@ -66,6 +66,7 @@ pub enum CliCommandId {
     AuthLogin,
     ReportWeekly,
     ReportDiff,
+    ContentDecay,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -178,6 +179,7 @@ impl CliCommandId {
             "auth_login" => Ok(Self::AuthLogin),
             "report_weekly" => Ok(Self::ReportWeekly),
             "report_diff" => Ok(Self::ReportDiff),
+            "content_decay" => Ok(Self::ContentDecay),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -227,7 +229,7 @@ impl CliCommandId {
             .with_details(serde_json::json!({
                 "allowed": [
                     "version", "stats", "config_show", "doctor", "properties",
-                    "auth_status", "auth_login", "report_weekly", "report_diff", "crawl", "geo_content", "geo_policy",
+                    "auth_status", "auth_login", "report_weekly", "report_diff", "content_decay", "crawl", "geo_content", "geo_policy",
                     "init", "schedule_print", "logs_analyze", "tasks_list",
                     "tasks_add", "tasks_update", "backup_create", "backup_restore",
                     "portfolio_list", "schedule_install", "sitemap_submit",
@@ -255,6 +257,7 @@ impl CliCommandId {
             Self::AuthLogin => "auth_login",
             Self::ReportWeekly => "report_weekly",
             Self::ReportDiff => "report_diff",
+            Self::ContentDecay => "content_decay",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -339,6 +342,7 @@ impl CliCommandId {
                 | Self::AuthLogin
                 | Self::ReportWeekly
                 | Self::ReportDiff
+                | Self::ContentDecay
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -410,6 +414,7 @@ impl CliCommandId {
             Self::Stats
             | Self::ReportWeekly
             | Self::ReportDiff
+            | Self::ContentDecay
             | Self::BackupCreate
             | Self::SitemapSubmit
             | Self::IndexNowSubmit
@@ -488,6 +493,8 @@ pub struct CliArgs {
     pub lag_days: Option<u32>,
     pub base: Option<String>,
     pub head: Option<String>,
+    pub previous_collection: Option<String>,
+    pub current_collection: Option<String>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     /// Report output directory. Only `report_weekly` accepts it; the shell
@@ -810,6 +817,16 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::ContentDecay => vec![
+            "report".into(),
+            "content-decay".into(),
+            "--previous".into(),
+            collection_id(args.previous_collection.as_deref())?.into(),
+            "--current".into(),
+            collection_id(args.current_collection.as_deref())?.into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::ReportDiff => {
             let mut argv = vec!["report".into(), "diff".into()];
             if let Some(base) = args.base.as_deref() {
@@ -1587,6 +1604,8 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("lagDays", args.lag_days.is_some());
     add("base", args.base.is_some());
     add("head", args.head.is_some());
+    add("previousCollection", args.previous_collection.is_some());
+    add("currentCollection", args.current_collection.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("out", args.out.is_some());
@@ -1698,6 +1717,21 @@ fn normalize_indexing_status_provider(raw: &str) -> AppResult<String> {
     }
 }
 
+fn collection_id(value: Option<&str>) -> AppResult<&str> {
+    let value = required_arg(value, "collection SHA-256")?;
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "expected lowercase collection SHA-256",
+        ));
+    }
+    Ok(value)
+}
+
 fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     let reject = |field: &str| -> AppResult<()> {
         Err(AppError::new(
@@ -1706,6 +1740,11 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         ))
     };
 
+    if command != CliCommandId::ContentDecay
+        && (args.previous_collection.is_some() || args.current_collection.is_some())
+    {
+        return reject("collection IDs");
+    }
     // The per-URL list and the sitemap-source switch belong to `bing_submit`.
     // A single top-level guard keeps every other arm from silently ignoring
     // them as the command surface grows.
@@ -1734,6 +1773,14 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::ContentDecay => {
+            reject_unexpected_args(command, args, &["previousCollection", "currentCollection"])?;
+            if collection_id(args.previous_collection.as_deref())?
+                == collection_id(args.current_collection.as_deref())?
+            {
+                return reject("identical collection IDs");
+            }
+        }
         CliCommandId::GeoPolicy => {
             reject_unexpected_args(command, args, &["url"])?;
             let url = validate_http_url(required_arg(args.url.as_deref(), "url")?, "site origin")?;
@@ -4395,6 +4442,64 @@ pub async fn probe_version(location: &EngineLocation, write_secret: &str) -> App
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn content_decay_requires_distinct_hashes_and_config() {
+        let c = CliCommandId::parse("content_decay").unwrap();
+        assert!(c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let args = CliArgs {
+            previous_collection: Some("a".repeat(64)),
+            current_collection: Some("b".repeat(64)),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(c, &args).unwrap(),
+            vec![
+                "report".to_owned(),
+                "content-decay".into(),
+                "--previous".into(),
+                "a".repeat(64),
+                "--current".into(),
+                "b".repeat(64),
+                "--strict".into(),
+                "--json".into()
+            ]
+        );
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                current_collection: args.previous_collection.clone(),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                current_collection: Some("--help".into()),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                current_collection: Some("A".repeat(64)),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                allow_write: Some(true),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+    }
 
     #[test]
     fn geo_policy_accepts_only_origin_and_no_write_arguments() {

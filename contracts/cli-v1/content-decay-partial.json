@@ -1,0 +1,58 @@
+{
+  "data": {
+    "counts": {
+      "current_only": 0,
+      "matched": 1,
+      "previous_only": 1
+    },
+    "current": {
+      "collection_id": "54242fee83ad498b8c4877ca57b847f7449a9d855873293e112e60dd8a66ccf7",
+      "coverage": "provider_limited",
+      "end": "<DATE>",
+      "fetched_at": "<TIMESTAMP>",
+      "start": "<DATE>"
+    },
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "declining_pages": [
+      {
+        "click_drop_pct": 40.0,
+        "current_clicks": 60,
+        "current_impressions": 800,
+        "lost_clicks": 40,
+        "page": "https://example.com/a",
+        "previous_clicks": 100,
+        "previous_impressions": 1000
+      }
+    ],
+    "previous": {
+      "collection_id": "3bc53a23c4d556c9b84abec7fd58dde03e67f816bbf975ff5ab48cd2b73fb5dd",
+      "coverage": "provider_limited",
+      "end": "<DATE>",
+      "fetched_at": "<TIMESTAMP>",
+      "start": "<DATE>"
+    },
+    "thresholds": {
+      "min_drop_pct": 20.0,
+      "min_previous_clicks": 10,
+      "min_previous_impressions": 100
+    }
+  },
+  "meta": {
+    "complete": false,
+    "data_age_days": null,
+    "limit": 100,
+    "limitations": [
+      "GSC observations are provider-limited even below the requested cap.",
+      "Only exact matched page rows; absent rows are unknown, not zero.",
+      "Equal adjacent windows do not control for seasonality, ranking or demand changes.",
+      "Strict mode flags cap, unmatched keys or output truncation, not full-site coverage."
+    ],
+    "source": "stored_gsc_collections",
+    "strict": true,
+    "total": 1,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

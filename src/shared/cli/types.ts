@@ -9,6 +9,7 @@ export const CLI_COMMAND_IDS = [
   "auth_login",
   "report_weekly",
   "report_diff",
+  "content_decay",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -78,6 +79,8 @@ export interface CliArgs {
   lagDays?: number;
   base?: string;
   head?: string;
+  previousCollection?: string;
+  currentCollection?: string;
   start?: string;
   maxUrls?: number;
   /** `report_weekly` output directory / `backup_create` destination. */
