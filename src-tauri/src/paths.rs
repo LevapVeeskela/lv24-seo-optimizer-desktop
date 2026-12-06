@@ -625,6 +625,36 @@ pub fn validate_log_file_path(raw: &str, label: &str) -> AppResult<PathBuf> {
     Ok(path)
 }
 
+/// A topics inventory is one local JSON file with the engine's exact 2 MB cap.
+pub fn validate_topic_manifest_path(raw: &str) -> AppResult<PathBuf> {
+    let path = validate_log_file_path(raw, "topic manifest")?;
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("");
+    if !extension.eq_ignore_ascii_case("json") {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "topic manifest must end with .json",
+        ));
+    }
+    let size = fs::metadata(&path)
+        .map_err(|err| {
+            AppError::new(
+                "INVALID_PATH",
+                format!("cannot inspect topic manifest: {err}"),
+            )
+        })?
+        .len();
+    if size > 2_000_000 {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "topic manifest exceeds 2000000 bytes",
+        ));
+    }
+    Ok(path)
+}
+
 /// Validate the archive chosen for `backup restore`. The contract is one
 /// absolute local `.zip` regular file that came from the native dialog; a
 /// glob, a network share, a Windows device or a directory is rejected before

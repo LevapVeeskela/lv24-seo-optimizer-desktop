@@ -14,7 +14,7 @@ use crate::error::{AppError, AppResult};
 use crate::paths::{
     validate_absolute_path, validate_backup_archive_path, validate_config_path,
     validate_directory_path, validate_init_config_path, validate_init_data_dir,
-    validate_log_file_path, EngineLocation,
+    validate_log_file_path, validate_topic_manifest_path, EngineLocation,
 };
 
 /// Upper bounds keep a runaway engine from exhausting webview memory.
@@ -72,6 +72,8 @@ pub enum CliCommandId {
     GeoContent,
     /// Static robots and llms.txt policy observations.
     GeoPolicy,
+    /// Read-only analysis of one approved topic inventory.
+    GeoTopics,
     /// Onboarding: writes a new `seo.toml` and its data directory.
     Init,
     /// Render a scheduler artefact (cron/systemd/windows); never installs it.
@@ -183,6 +185,7 @@ impl CliCommandId {
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
+            "geo_topics" => Ok(Self::GeoTopics),
             "init" => Ok(Self::Init),
             "schedule_print" => Ok(Self::SchedulePrint),
             "logs_analyze" => Ok(Self::LogsAnalyze),
@@ -229,7 +232,7 @@ impl CliCommandId {
             .with_details(serde_json::json!({
                 "allowed": [
                     "version", "stats", "config_show", "doctor", "properties",
-                    "auth_status", "auth_login", "report_weekly", "report_diff", "content_decay", "crawl", "geo_content", "geo_policy",
+                    "auth_status", "auth_login", "report_weekly", "report_diff", "content_decay", "crawl", "geo_content", "geo_policy", "geo_topics",
                     "init", "schedule_print", "logs_analyze", "tasks_list",
                     "tasks_add", "tasks_update", "backup_create", "backup_restore",
                     "portfolio_list", "schedule_install", "sitemap_submit",
@@ -261,6 +264,7 @@ impl CliCommandId {
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
+            Self::GeoTopics => "geo_topics",
             Self::Init => "init",
             Self::SchedulePrint => "schedule_print",
             Self::LogsAnalyze => "logs_analyze",
@@ -404,7 +408,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl => Duration::from_secs(600),
-            Self::GeoContent | Self::GeoPolicy => Duration::from_secs(120),
+            Self::GeoContent | Self::GeoPolicy | Self::GeoTopics => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
             // The Google loopback waits ~180s for consent; keep headroom for a
             // cold sidecar and the token exchange.
@@ -840,6 +844,16 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::GeoTopics => vec![
+            "geo".into(),
+            "topics".into(),
+            "--manifest".into(),
+            validate_topic_manifest_path(required_arg(args.file.as_deref(), "file")?)?
+                .display()
+                .to_string(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::GeoPolicy => vec![
             "geo".into(),
             "policy".into(),
@@ -1780,6 +1794,10 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             {
                 return reject("identical collection IDs");
             }
+        }
+        CliCommandId::GeoTopics => {
+            reject_unexpected_args(command, args, &["file"])?;
+            validate_topic_manifest_path(required_arg(args.file.as_deref(), "file")?)?;
         }
         CliCommandId::GeoPolicy => {
             reject_unexpected_args(command, args, &["url"])?;
@@ -4499,6 +4517,68 @@ mod tests {
         )
         .is_err());
         assert!(build_argv(CliCommandId::Version, &args).is_err());
+    }
+
+    #[test]
+    fn geo_topics_is_read_only_and_only_accepts_one_json_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("topics.json");
+        std::fs::write(&path, "{}").unwrap();
+        let c = CliCommandId::parse("geo_topics").unwrap();
+        let args = CliArgs {
+            file: Some(path.display().to_string()),
+            ..Default::default()
+        };
+        assert!(!c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        assert_eq!(
+            build_argv(c, &args).unwrap(),
+            vec![
+                "geo".to_owned(),
+                "topics".into(),
+                "--manifest".into(),
+                path.display().to_string(),
+                "--strict".into(),
+                "--json".into()
+            ]
+        );
+        assert!(build_argv(c, &CliArgs::default()).is_err());
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                allow_write: Some(true),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                url: Some("https://example.com".into()),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        let oversized = dir.path().join("oversized.json");
+        std::fs::write(&oversized, vec![b' '; 2_000_001]).unwrap();
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                file: Some(oversized.display().to_string()),
+                ..Default::default()
+            }
+        )
+        .is_err());
+        let wrong = dir.path().join("manifest.txt");
+        std::fs::write(&wrong, "{}").unwrap();
+        assert!(build_argv(
+            c,
+            &CliArgs {
+                file: Some(wrong.display().to_string()),
+                ..Default::default()
+            }
+        )
+        .is_err());
     }
 
     #[test]

@@ -89,6 +89,30 @@
       "exitCode": 5,
       "file": "geo-policy-unknown.json"
     },
+    "geo-topics-embedding": {
+      "command": [
+        "geo",
+        "topics",
+        "--manifest",
+        "topics-v2.json",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-topics-embedding.json"
+    },
+    "geo-topics-lexical": {
+      "command": [
+        "geo",
+        "topics",
+        "--manifest",
+        "topics-v1.json",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-topics-lexical.json"
+    },
     "indexing-write-attempts": {
       "command": [
         "indexing",

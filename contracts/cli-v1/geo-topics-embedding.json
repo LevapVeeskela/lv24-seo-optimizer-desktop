@@ -1,0 +1,64 @@
+{
+  "data": {
+    "cluster_candidates": [
+      {
+        "min_pair_cosine": 0.995037,
+        "pages": [
+          "https://example.com/a",
+          "https://example.com/b"
+        ]
+      }
+    ],
+    "counts": {
+      "cluster_candidates": 1,
+      "gap_candidates": 1,
+      "own_pages": 3,
+      "pages": 4,
+      "unknown_sources": 0
+    },
+    "embedding_dimensions": 2,
+    "embedding_model": "fixture-model",
+    "gap_candidates": [
+      {
+        "competitor_page_count": 1,
+        "example_pages": [
+          "https://competitor.example/a"
+        ],
+        "heading_phrase": "advanced topic evidence",
+        "own_state": "not_observed_in_supplied_pages"
+      }
+    ],
+    "min_cosine": 0.8,
+    "origin": "https://example.com",
+    "profile": "supplied_embedding_topics_v2",
+    "unassigned": [
+      "https://example.com/c"
+    ],
+    "unknown_embedding_sources": [
+      "https://example.com/c"
+    ],
+    "unknown_own_sources": []
+  },
+  "meta": {
+    "complete": false,
+    "limitations": [
+      "Caller-supplied heading inventories are not independently verified.",
+      "Clusters use caller-supplied embeddings: complete-link cosine >= 0.8.",
+      "Model identity and embedding derivation are not independently verified.",
+      "Unknown vectors remain unassigned; gap candidates remain lexical.",
+      "Gap means a phrase not observed in supplied own headings, not missing content.",
+      "Null inventories are unknown. All coverage claims are manifest-scoped.",
+      "Up to 100 groups/gaps, 5 evidence URLs per gap and 20 shared tokens per group."
+    ],
+    "request_count": 0,
+    "source": "local_topic_manifest",
+    "source_bytes": 1022,
+    "source_sha256": "c1a2426567c866427b214247277881bb614a4bc37ee6b8f648d9f1ce07b9eb6a",
+    "strict": true,
+    "total": 1,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

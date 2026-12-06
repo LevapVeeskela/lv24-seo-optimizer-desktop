@@ -1,0 +1,64 @@
+{
+  "data": {
+    "cluster_candidates": [
+      {
+        "pages": [
+          "https://example.com/a",
+          "https://example.com/b"
+        ],
+        "shared_tokens": [
+          "engine",
+          "guide",
+          "optimization",
+          "search"
+        ]
+      }
+    ],
+    "counts": {
+      "cluster_candidates": 1,
+      "gap_candidates": 1,
+      "own_pages": 3,
+      "pages": 4,
+      "unknown_sources": 1
+    },
+    "gap_candidates": [
+      {
+        "competitor_page_count": 1,
+        "example_pages": [
+          "https://competitor.example/a"
+        ],
+        "heading_phrase": "advanced topic evidence",
+        "own_state": "unknown"
+      }
+    ],
+    "origin": "https://example.com",
+    "profile": "observed_heading_topics_v1",
+    "unassigned": [
+      "https://example.com/c"
+    ],
+    "unknown_own_sources": [
+      "https://example.com/c"
+    ]
+  },
+  "meta": {
+    "complete": false,
+    "limitations": [
+      "Caller-supplied heading inventories are not independently verified.",
+      "Clusters are lexical candidates: complete-link Jaccard >= 0.6, 3 shared tokens.",
+      "No stemming, translation, embeddings, ranking, or semantic equivalence claim.",
+      "Gap means a phrase not observed in supplied own headings, not missing content.",
+      "Null inventories are unknown. All coverage claims are manifest-scoped.",
+      "Up to 100 groups/gaps, 5 evidence URLs per gap and 20 shared tokens per group."
+    ],
+    "request_count": 0,
+    "source": "local_topic_manifest",
+    "source_bytes": 741,
+    "source_sha256": "474f12142a77583273d75cceb7270f39b8249c29fd41868d8fc72b410ac4c93c",
+    "strict": true,
+    "total": 1,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}
