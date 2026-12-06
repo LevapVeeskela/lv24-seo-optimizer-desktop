@@ -9,6 +9,7 @@ import {
   YandexPanel,
 } from "@/features/diagnostics";
 import "@/features/diagnostics/ui/diagnostics.css";
+import { GeoPolicyPanel } from "@/features/diagnostics/ui/GeoPolicyPanel";
 import { AeoPanel } from "@/features/diagnostics/ui/AeoPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
@@ -95,6 +96,7 @@ export function DiagnosticsPage() {
               label: t("diagnostics.tab.cwv"),
               content: <CwvPanel />,
             },
+            { id: "geo", label: "GEO", content: <GeoPolicyPanel /> },
             { id: "aeo", label: t("diagnostics.tab.aeo"), content: <AeoPanel /> },
           ]}
         />

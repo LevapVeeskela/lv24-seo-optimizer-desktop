@@ -51,6 +51,30 @@
       "exitCode": 5,
       "file": "geo-content-unknown.json"
     },
+    "geo-policy-observed": {
+      "command": [
+        "geo",
+        "policy",
+        "--site",
+        "https://example.com",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "geo-policy-observed.json"
+    },
+    "geo-policy-unknown": {
+      "command": [
+        "geo",
+        "policy",
+        "--site",
+        "https://unavailable.example",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-policy-unknown.json"
+    },
     "indexing-write-attempts": {
       "command": [
         "indexing",

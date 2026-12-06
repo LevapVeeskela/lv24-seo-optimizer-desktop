@@ -918,7 +918,7 @@ pub async fn cli_run(
 
     if matches!(
         command,
-        CliCommandId::PortfolioList | CliCommandId::GeoContent
+        CliCommandId::PortfolioList | CliCommandId::GeoContent | CliCommandId::GeoPolicy
     ) && requested_config
         .as_deref()
         .is_some_and(|value| !value.trim().is_empty())
@@ -935,6 +935,7 @@ pub async fn cli_run(
             | CliCommandId::LogsAnalyze
             | CliCommandId::PortfolioList
             | CliCommandId::GeoContent
+            | CliCommandId::GeoPolicy
     ) {
         // `init` targets a config that is not active yet; `logs analyze` reads
         // one local file and must keep working even when the workspace config
@@ -1114,7 +1115,8 @@ pub async fn cli_run(
         | CliCommandId::BingQuota
         | CliCommandId::LogsAnalyze
         | CliCommandId::PortfolioList
-        | CliCommandId::GeoContent => None,
+        | CliCommandId::GeoContent
+        | CliCommandId::GeoPolicy => None,
         _ => config_path.as_deref(),
     };
     let location = paths::locate_engine(&app)?;

@@ -1,0 +1,140 @@
+{
+  "data": {
+    "agents": [
+      {
+        "agent": "GPTBot",
+        "paths": {
+          "/": "disallowed",
+          "/llms.txt": "disallowed",
+          "/sitemap.xml": "disallowed"
+        }
+      },
+      {
+        "agent": "OAI-SearchBot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "ChatGPT-User",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "ClaudeBot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Claude-SearchBot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Claude-User",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "PerplexityBot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Perplexity-User",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Google-Extended",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Applebot-Extended",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "CCBot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Bytespider",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      },
+      {
+        "agent": "Amazonbot",
+        "paths": {
+          "/": "allowed",
+          "/llms.txt": "allowed",
+          "/sitemap.xml": "allowed"
+        }
+      }
+    ],
+    "llms_txt": {
+      "fetched_at": "<TIMESTAMP>",
+      "heading_present": true,
+      "http_status": 200,
+      "list_link_count": 1,
+      "section_count": 1,
+      "state": "observed"
+    },
+    "origin": "https://example.com",
+    "robots": {
+      "fetched_at": "<TIMESTAMP>",
+      "http_status": 200,
+      "state": "observed"
+    }
+  },
+  "meta": {
+    "complete": true,
+    "data_age_days": 0,
+    "limitations": [
+      "Fixed agent/path sample; policy is not proof of actual access, indexing or citation.",
+      "Optional llms.txt convention; structural counts are not a ranking or quality score.",
+      "Static UTF-8 only; no link traversal or browser rendering."
+    ],
+    "request_count": 2,
+    "strict": true,
+    "total": 13,
+    "truncated": false,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

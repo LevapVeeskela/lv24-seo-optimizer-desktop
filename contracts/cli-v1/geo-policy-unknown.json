@@ -1,0 +1,141 @@
+{
+  "data": {
+    "agents": [
+      {
+        "agent": "GPTBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "OAI-SearchBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "ChatGPT-User",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "ClaudeBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Claude-SearchBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Claude-User",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "PerplexityBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Perplexity-User",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Google-Extended",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Applebot-Extended",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "CCBot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Bytespider",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      },
+      {
+        "agent": "Amazonbot",
+        "paths": {
+          "/": "unknown",
+          "/llms.txt": "unknown",
+          "/sitemap.xml": "unknown"
+        }
+      }
+    ],
+    "llms_txt": {
+      "fetched_at": null,
+      "heading_present": null,
+      "http_status": null,
+      "list_link_count": null,
+      "section_count": null,
+      "state": "not_attempted"
+    },
+    "origin": "https://unavailable.example",
+    "robots": {
+      "fetched_at": "<TIMESTAMP>",
+      "http_status": 503,
+      "state": "unknown"
+    }
+  },
+  "meta": {
+    "complete": false,
+    "data_age_days": null,
+    "limitations": [
+      "Fixed agent/path sample; policy is not proof of actual access, indexing or citation.",
+      "Optional llms.txt convention; structural counts are not a ranking or quality score.",
+      "Static UTF-8 only; no link traversal or browser rendering.",
+      "Unavailable, unsupported or disallowed evidence remains incomplete."
+    ],
+    "request_count": 1,
+    "strict": true,
+    "total": 13,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}
