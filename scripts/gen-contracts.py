@@ -73,6 +73,7 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
+    Fixture("content-decay-partial", ["report", "content-decay", "--previous", "<PREVIOUS>", "--current", "<CURRENT>", "--strict", "--json"], 5),
 )
 
 
@@ -361,6 +362,34 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
                         "weekly", "sc-domain:example.com", "fixture", "b" * 64, "email"
                     )
                     assert status == "claimed" and attempt_id == 1
+            if fixture.name == "content-decay-partial":
+                from datetime import date
+                from lv24_seo.store import Store
+                from lv24_seo.store.datasets import DatasetIdentity
+                identity = DatasetIdentity.gsc("sc-domain:example.com", ("page",))
+                ids = []
+                with Store(workspace / "data" / "seo.sqlite3") as store:
+                    for start, end, rows in [
+                        (date(2026, 11, 1), date(2026, 11, 7), [
+                            {"page": "https://example.com/a", "clicks": 100, "impressions": 1000},
+                            {"page": "https://example.com/missing", "clicks": 50, "impressions": 500},
+                        ]),
+                        (date(2026, 11, 8), date(2026, 11, 14), [
+                            {"page": "https://example.com/a", "clicks": 60, "impressions": 800},
+                        ]),
+                    ]:
+                        ids.append(store.record_gsc_collection(
+                            dataset_id=identity.fingerprint, identity=identity.to_dict(),
+                            start=start, end=end, rows=rows, metadata={
+                                "fetched_at": "2026-11-20T12:00:00+00:00",
+                                "truncated": False, "observed_count": len(rows),
+                                "row_cap": 100, "sampled": False, "response_aggregation": "byPage",
+                            },
+                        ))
+                fixture = Fixture(fixture.name, [
+                    ids[0] if arg == "<PREVIOUS>" else ids[1] if arg == "<CURRENT>" else arg
+                    for arg in fixture.command
+                ], fixture.exit_code)
             payload, code, stderr = _run(fixture.command, cwd=workspace, env=env)
             if payload is None:
                 detail = f"; stderr: {stderr[:500]}" if stderr else ""
