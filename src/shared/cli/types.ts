@@ -13,6 +13,7 @@ export const CLI_COMMAND_IDS = [
   "crawl",
   "geo_content",
   "geo_policy",
+  "geo_topics",
   "init",
   "schedule_print",
   "logs_analyze",

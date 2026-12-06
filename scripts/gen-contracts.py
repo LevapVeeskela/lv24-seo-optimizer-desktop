@@ -70,6 +70,8 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("geo-content-unknown", ["geo", "content", "--file", "ambiguous.html", "--strict", "--json"], 5),
     Fixture("geo-policy-observed", ["geo", "policy", "--site", "https://example.com", "--strict", "--json"], 0),
     Fixture("geo-policy-unknown", ["geo", "policy", "--site", "https://unavailable.example", "--strict", "--json"], 5),
+    Fixture("geo-topics-lexical", ["geo", "topics", "--manifest", "topics-v1.json", "--strict", "--json"], 5),
+    Fixture("geo-topics-embedding", ["geo", "topics", "--manifest", "topics-v2.json", "--strict", "--json"], 5),
     Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
@@ -341,6 +343,26 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
         env = _clean_env(home)
         (workspace / "evidence.html").write_text("<html><body><main><h2>What is SEO?</h2><p>Search optimization.</p><cite>Example source</cite></main></body></html>", encoding="utf-8")
         (workspace / "ambiguous.html").write_text("<html><body><main><h2>Unclosed", encoding="utf-8")
+
+        topic = {
+            "version": 1,
+            "site": {"origin": "https://example.com", "pages": [
+                {"url": "https://example.com/a", "headings": ["Search engine optimization guide"]},
+                {"url": "https://example.com/b", "headings": ["Search engine optimization guide"]},
+                {"url": "https://example.com/c", "headings": None},
+            ]},
+            "competitors": [{"origin": "https://competitor.example", "pages": [
+                {"url": "https://competitor.example/a", "headings": ["Search engine optimization guide", "Advanced topic evidence"]},
+            ]}],
+        }
+        (workspace / "topics-v1.json").write_bytes(_json_bytes(topic))
+        topic["site"]["pages"][2]["headings"] = ["Analytics reporting"]
+        topic.update(version=2, embedding_model="fixture-model", embedding_dimensions=2, embeddings={
+            "https://example.com/a": [1.0, 0.0],
+            "https://example.com/b": [1.0, 0.1],
+            "https://example.com/c": None,
+        })
+        (workspace / "topics-v2.json").write_bytes(_json_bytes(topic))
 
         for fixture in FIXTURES:
             if fixture.name == "indexing-write-attempts":

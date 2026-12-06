@@ -73,6 +73,8 @@ pub struct AppState {
     /// Access logs the user picked in the native file dialog. `logs_analyze`
     /// reads only one of these or a file under the app data/export roots.
     approved_log_files: Mutex<HashSet<PathBuf>>,
+    /// Only the most recent topic manifest picked in this session.
+    approved_topic_manifest: Mutex<Option<PathBuf>>,
     /// Backup archives the user picked in the native file dialog.
     /// `backup_restore` reads only one of these.
     approved_backup_archives: Mutex<HashSet<PathBuf>>,
@@ -92,6 +94,7 @@ impl AppState {
             approved_configs: Mutex::new(HashSet::new()),
             approved_directories: Mutex::new(HashSet::new()),
             approved_log_files: Mutex::new(HashSet::new()),
+            approved_topic_manifest: Mutex::new(None),
             approved_backup_archives: Mutex::new(HashSet::new()),
             write_secret: Zeroizing::new(generate_write_secret()?),
             update: UpdateGate::default(),
@@ -225,6 +228,42 @@ impl AppState {
             Ok(canonical) => approved.iter().any(|path| same_path(path, &canonical)),
             Err(_) => approved.iter().any(|path| same_path(path, candidate)),
         }
+    }
+
+    fn approve_topic_manifest(&self, raw: &Path) -> AppResult<PathBuf> {
+        let validated = paths::validate_topic_manifest_path(&raw.display().to_string())?;
+        let canonical = fs::canonicalize(&validated).map_err(|err| {
+            AppError::new(
+                "INVALID_PATH",
+                format!("cannot resolve topic manifest: {err}"),
+            )
+        })?;
+        *self
+            .approved_topic_manifest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some(canonical);
+        Ok(validated)
+    }
+
+    fn ensure_topic_manifest_allowed(&self, raw: &str) -> AppResult<PathBuf> {
+        let validated = paths::validate_topic_manifest_path(raw)?;
+        let canonical = fs::canonicalize(&validated).map_err(|err| {
+            AppError::new(
+                "INVALID_PATH",
+                format!("cannot resolve topic manifest: {err}"),
+            )
+        })?;
+        let approved = self
+            .approved_topic_manifest
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if approved.as_ref().is_some_and(|p| same_path(p, &canonical)) {
+            return Ok(validated);
+        }
+        Err(AppError::new(
+            "PATH_NOT_APPROVED",
+            "choose the topic manifest with the native file dialog",
+        ))
     }
 
     /// Record a backup archive chosen in the native file dialog. The canonical
@@ -791,6 +830,31 @@ pub async fn pick_log_file(
     Ok(Some(approved.display().to_string()))
 }
 
+/// Select exactly one local JSON topic manifest. No arbitrary path approval.
+#[tauri::command]
+pub async fn pick_topic_manifest(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, AppError> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Topic inventory manifest")
+        .add_filter("JSON", &["json"])
+        .blocking_pick_file();
+    let Some(file) = picked else {
+        return Ok(None);
+    };
+    let path = file.into_path().map_err(|err| {
+        AppError::new(
+            "INVALID_PATH",
+            format!("cannot resolve the picked topic manifest: {err}"),
+        )
+    })?;
+    let approved = state.approve_topic_manifest(&path)?;
+    Ok(Some(approved.display().to_string()))
+}
+
 /// Open the native file dialog for one backup archive and remember the
 /// canonical file. `backup_restore` only reads a file approved this way, so the
 /// webview cannot turn the engine into an arbitrary zip reader.
@@ -918,7 +982,10 @@ pub async fn cli_run(
 
     if matches!(
         command,
-        CliCommandId::PortfolioList | CliCommandId::GeoContent | CliCommandId::GeoPolicy
+        CliCommandId::PortfolioList
+            | CliCommandId::GeoContent
+            | CliCommandId::GeoPolicy
+            | CliCommandId::GeoTopics
     ) && requested_config
         .as_deref()
         .is_some_and(|value| !value.trim().is_empty())
@@ -936,6 +1003,7 @@ pub async fn cli_run(
             | CliCommandId::PortfolioList
             | CliCommandId::GeoContent
             | CliCommandId::GeoPolicy
+            | CliCommandId::GeoTopics
     ) {
         // `init` targets a config that is not active yet; `logs analyze` reads
         // one local file and must keep working even when the workspace config
@@ -1011,6 +1079,14 @@ pub async fn cli_run(
                 .display()
                 .to_string(),
         );
+    }
+    if command == CliCommandId::GeoTopics {
+        let file = args
+            .file
+            .as_deref()
+            .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "file is required for geo_topics"))?;
+        let allowed = state.inner().ensure_topic_manifest_allowed(file)?;
+        args.file = Some(allowed.display().to_string());
     }
     if command == CliCommandId::LogsAnalyze {
         let file = args.file.as_deref().ok_or_else(|| {
@@ -1116,7 +1192,8 @@ pub async fn cli_run(
         | CliCommandId::LogsAnalyze
         | CliCommandId::PortfolioList
         | CliCommandId::GeoContent
-        | CliCommandId::GeoPolicy => None,
+        | CliCommandId::GeoPolicy
+        | CliCommandId::GeoTopics => None,
         _ => config_path.as_deref(),
     };
     let location = paths::locate_engine(&app)?;
@@ -2312,6 +2389,64 @@ mod tests {
         fs::write(&file, "x").unwrap();
         assert_eq!(
             report_output_dir(&state, Some(file.display().to_string()))
+                .unwrap_err()
+                .code(),
+            "INVALID_PATH"
+        );
+    }
+
+    #[test]
+    fn topic_manifest_requires_its_own_most_recent_dialog_approval() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = app_state(dir.path(), None);
+        let a = dir.path().join("a.json");
+        let b = dir.path().join("b.json");
+        let owned = state.paths.data_dir.join("owned.json");
+        for p in [&a, &b, &owned] {
+            fs::write(p, "{}").unwrap();
+        }
+        for p in [&a, &b, &owned] {
+            assert_eq!(
+                state
+                    .ensure_topic_manifest_allowed(&p.display().to_string())
+                    .unwrap_err()
+                    .code(),
+                "PATH_NOT_APPROVED"
+            );
+        }
+        state.approve_log_file(&a).unwrap();
+        assert_eq!(
+            state
+                .ensure_topic_manifest_allowed(&a.display().to_string())
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
+        state.approve_topic_manifest(&a).unwrap();
+        assert_eq!(
+            state
+                .ensure_topic_manifest_allowed(&a.display().to_string())
+                .unwrap(),
+            a
+        );
+        state.approve_topic_manifest(&b).unwrap();
+        assert_eq!(
+            state
+                .ensure_topic_manifest_allowed(&a.display().to_string())
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
+        assert_eq!(
+            state
+                .ensure_topic_manifest_allowed(&b.display().to_string())
+                .unwrap(),
+            b
+        );
+        fs::write(&b, vec![b' '; 2_000_001]).unwrap();
+        assert_eq!(
+            state
+                .ensure_topic_manifest_allowed(&b.display().to_string())
                 .unwrap_err()
                 .code(),
             "INVALID_PATH"

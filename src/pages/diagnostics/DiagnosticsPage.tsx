@@ -11,6 +11,7 @@ import {
 import "@/features/diagnostics/ui/diagnostics.css";
 import { GeoPolicyPanel } from "@/features/diagnostics/ui/GeoPolicyPanel";
 import { ContentDecayPanel } from "@/features/diagnostics/ui/ContentDecayPanel";
+import { TopicPanel } from "@/features/diagnostics/ui/TopicPanel";
 import { AeoPanel } from "@/features/diagnostics/ui/AeoPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
@@ -99,6 +100,7 @@ export function DiagnosticsPage() {
             },
             { id: "geo", label: "GEO", content: <GeoPolicyPanel /> },
             { id: "decay", label: t("diagnostics.decay.tab"), content: <ContentDecayPanel /> },
+            { id: "topics", label: t("diagnostics.topics.tab"), content: <TopicPanel /> },
             { id: "aeo", label: t("diagnostics.tab.aeo"), content: <AeoPanel /> },
           ]}
         />
