@@ -27,6 +27,30 @@
       "exitCode": 0,
       "file": "doctor.json"
     },
+    "geo-content-observed": {
+      "command": [
+        "geo",
+        "content",
+        "--file",
+        "evidence.html",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "geo-content-observed.json"
+    },
+    "geo-content-unknown": {
+      "command": [
+        "geo",
+        "content",
+        "--file",
+        "ambiguous.html",
+        "--strict",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-content-unknown.json"
+    },
     "indexing-write-attempts": {
       "command": [
         "indexing",
@@ -129,5 +153,5 @@
     "workspace": "<WORKSPACE>"
   },
   "schemaVersion": 1,
-  "version": "0.16.0"
+  "version": "0.17.0"
 }

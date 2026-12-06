@@ -9,6 +9,7 @@ import {
   YandexPanel,
 } from "@/features/diagnostics";
 import "@/features/diagnostics/ui/diagnostics.css";
+import { AeoPanel } from "@/features/diagnostics/ui/AeoPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
@@ -94,6 +95,7 @@ export function DiagnosticsPage() {
               label: t("diagnostics.tab.cwv"),
               content: <CwvPanel />,
             },
+            { id: "aeo", label: t("diagnostics.tab.aeo"), content: <AeoPanel /> },
           ]}
         />
       </Card>

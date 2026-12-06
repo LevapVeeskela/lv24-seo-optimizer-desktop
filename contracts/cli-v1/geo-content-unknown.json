@@ -1,0 +1,28 @@
+{
+  "data": {
+    "answer_samples": [],
+    "signals": null,
+    "state": "unknown"
+  },
+  "meta": {
+    "complete": false,
+    "data_age_days": null,
+    "limitations": [
+      "Static HTML only; explicitly closed elements, question punctuation, literal siblings.",
+      "Excluded: head, navigation, headers, footers, forms, scripts and hidden markup.",
+      "No CSS visibility, actual answer correctness, source verification or citation prediction.",
+      "List/table/author/citation counts are markup signals, not quality or claim coverage.",
+      "Malformed, unclosed or depth-limited markup; structural counts unavailable."
+    ],
+    "request_count": 0,
+    "source": "local_html",
+    "source_bytes": 30,
+    "source_sha256": "52c295f232332db015436b36958db286ffe2a87c61ce806226aed446fca787a1",
+    "strict": true,
+    "total": null,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

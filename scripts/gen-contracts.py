@@ -66,6 +66,8 @@ FIXTURES: tuple[Fixture, ...] = (
         0,
     ),
     Fixture("report-diff-no-store", ["report", "diff", "--json"], 2),
+    Fixture("geo-content-observed", ["geo", "content", "--file", "evidence.html", "--strict", "--json"], 0),
+    Fixture("geo-content-unknown", ["geo", "content", "--file", "ambiguous.html", "--strict", "--json"], 5),
     Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
@@ -315,6 +317,8 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
         workspace.mkdir()
         home.mkdir()
         env = _clean_env(home)
+        (workspace / "evidence.html").write_text("<html><body><main><h2>What is SEO?</h2><p>Search optimization.</p><cite>Example source</cite></main></body></html>", encoding="utf-8")
+        (workspace / "ambiguous.html").write_text("<html><body><main><h2>Unclosed", encoding="utf-8")
 
         for fixture in FIXTURES:
             if fixture.name == "indexing-write-attempts":

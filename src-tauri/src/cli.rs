@@ -67,6 +67,8 @@ pub enum CliCommandId {
     ReportWeekly,
     ReportDiff,
     Crawl,
+    /// Read-only, robots-respecting AEO markup inspection.
+    GeoContent,
     /// Onboarding: writes a new `seo.toml` and its data directory.
     Init,
     /// Render a scheduler artefact (cron/systemd/windows); never installs it.
@@ -175,6 +177,7 @@ impl CliCommandId {
             "report_weekly" => Ok(Self::ReportWeekly),
             "report_diff" => Ok(Self::ReportDiff),
             "crawl" => Ok(Self::Crawl),
+            "geo_content" => Ok(Self::GeoContent),
             "init" => Ok(Self::Init),
             "schedule_print" => Ok(Self::SchedulePrint),
             "logs_analyze" => Ok(Self::LogsAnalyze),
@@ -221,7 +224,7 @@ impl CliCommandId {
             .with_details(serde_json::json!({
                 "allowed": [
                     "version", "stats", "config_show", "doctor", "properties",
-                    "auth_status", "auth_login", "report_weekly", "report_diff", "crawl",
+                    "auth_status", "auth_login", "report_weekly", "report_diff", "crawl", "geo_content",
                     "init", "schedule_print", "logs_analyze", "tasks_list",
                     "tasks_add", "tasks_update", "backup_create", "backup_restore",
                     "portfolio_list", "schedule_install", "sitemap_submit",
@@ -250,6 +253,7 @@ impl CliCommandId {
             Self::ReportWeekly => "report_weekly",
             Self::ReportDiff => "report_diff",
             Self::Crawl => "crawl",
+            Self::GeoContent => "geo_content",
             Self::Init => "init",
             Self::SchedulePrint => "schedule_print",
             Self::LogsAnalyze => "logs_analyze",
@@ -392,6 +396,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl => Duration::from_secs(600),
+            Self::GeoContent => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
             // The Google loopback waits ~180s for consent; keep headroom for a
             // cold sidecar and the token exchange.
@@ -814,6 +819,14 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::GeoContent => vec![
+            "geo".into(),
+            "content".into(),
+            "--url".into(),
+            validate_http_url(required_arg(args.url.as_deref(), "url")?, "page URL")?.into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::Crawl => {
             let mut argv = vec!["crawl".into()];
             if let Some(start) = args.start.as_deref() {
@@ -1709,6 +1722,13 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::GeoContent => {
+            reject_unexpected_args(command, args, &["url"])?;
+            let url = validate_http_url(required_arg(args.url.as_deref(), "url")?, "page URL")?;
+            if url.contains('#') || url.contains('\\') {
+                return reject("URL fragment/backslash");
+            }
+        }
         CliCommandId::Stats => {
             if args.base.is_some()
                 || args.head.is_some()
@@ -4350,6 +4370,53 @@ pub async fn probe_version(location: &EngineLocation, write_secret: &str) -> App
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn geo_content_is_read_only_and_accepts_only_a_page_url() {
+        let command = CliCommandId::parse("geo_content").unwrap();
+        assert_eq!(command.write_kind(), WriteKind::None);
+        assert!(!command.requires_config());
+        let args = CliArgs {
+            url: Some("https://example.com/a".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(command, &args).unwrap(),
+            [
+                "geo",
+                "content",
+                "--url",
+                "https://example.com/a",
+                "--strict",
+                "--json"
+            ]
+        );
+        assert!(build_argv(command, &CliArgs::default()).is_err());
+        assert!(build_argv(
+            command,
+            &CliArgs {
+                allow_write: Some(true),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            command,
+            &CliArgs {
+                url: Some("file:///tmp/a".into()),
+                ..Default::default()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            command,
+            &CliArgs {
+                url: Some("https://example.com/a#x".into()),
+                ..Default::default()
+            }
+        )
+        .is_err());
+    }
 
     #[test]
     fn allow_list_accepts_known_commands_and_rejects_others() {

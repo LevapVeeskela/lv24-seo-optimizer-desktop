@@ -6,7 +6,7 @@ telemetry, no local HTTP API, no SERP scraping.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)](#status)
-[![Source engine: lv24-seo 0.16.0](https://img.shields.io/badge/engine-lv24--seo%200.16.0-informational.svg)](docs/releases/0.10.0.md)
+[![Source engine: lv24-seo 0.17.0](https://img.shields.io/badge/engine-lv24--seo%200.17.0-informational.svg)](docs/releases/0.10.0.md)
 
 **Docs:** [Architecture](docs/ARCHITECTURE.md) · [Agent entry](AGENTS.md) · [Engine repo](https://github.com/LevapVeeskela/lv24-seo-optimizer)
 
@@ -30,7 +30,7 @@ telemetry, no local HTTP API, no SERP scraping.
 | Visibility | public, Apache-2.0 |
 | Repo | <https://github.com/LevapVeeskela/lv24-seo-optimizer-desktop> |
 | Prod | none — local app; updater manifest at `releases/latest/download/latest.json` |
-| Engine | published 0.9.9 bundles 0.15.3; source candidate requires 0.16.0 |
+| Engine | published 0.9.9 bundles 0.15.3; source candidate requires 0.17.0 |
 | Auto-update | Windows NSIS, macOS `.app`, Linux AppImage; deb/rpm/portable ZIP are manual |
 
 ## At a glance
@@ -84,7 +84,7 @@ $env:LV24_SEO_BIN = "C:\path\to\lv24-seo.exe"; npm run tauri dev
 
 The shell resolves `LV24_SEO_BIN`, the bundled `engine/lv24-seo/` resource, a flat `lv24-seo/`
 resource, a Linux AppImage tree, or a sibling `lv24-seo/` folder. An `lv24-seo` on `PATH` is ignored
-unless `LV24_SEO_ALLOW_PATH_ENGINE=1` is set. An engine older than `0.16.0` is reported as
+unless `LV24_SEO_ALLOW_PATH_ENGINE=1` is set. An engine older than `0.17.0` is reported as
 incompatible; nothing is downloaded automatically.
 
 ## Architecture in five lines
@@ -144,4 +144,4 @@ Apache-2.0. See [LICENSE](LICENSE). Provider data belongs to the property owner;
 not resell it.
 
 
-Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0.md for qualification and limitations.
+Source candidate recovery contract: engine 0.17.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0.md for qualification and limitations.

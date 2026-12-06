@@ -1,0 +1,43 @@
+{
+  "data": {
+    "answer_samples": [
+      {
+        "answer_characters": 20,
+        "heading_ordinal": 1
+      }
+    ],
+    "signals": {
+      "adjacent_paragraphs": 1,
+      "author_links": 0,
+      "blockquote_cite_attributes": 0,
+      "blockquote_elements": 0,
+      "cite_elements": 1,
+      "footnote_reference_links": 0,
+      "headings": 1,
+      "lists": 0,
+      "question_headings": 1,
+      "tables": 0
+    },
+    "state": "observed"
+  },
+  "meta": {
+    "complete": true,
+    "data_age_days": null,
+    "limitations": [
+      "Static HTML only; explicitly closed elements, question punctuation, literal siblings.",
+      "Excluded: head, navigation, headers, footers, forms, scripts and hidden markup.",
+      "No CSS visibility, actual answer correctness, source verification or citation prediction.",
+      "List/table/author/citation counts are markup signals, not quality or claim coverage."
+    ],
+    "request_count": 0,
+    "source": "local_html",
+    "source_bytes": 114,
+    "source_sha256": "aa883eea4d7d23082a74eec84b43ae728b8f4d77a5b9736550d803d56e8ec49e",
+    "strict": true,
+    "total": 1,
+    "truncated": false,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}
