@@ -72,6 +72,16 @@ describe("CrawlStore", () => {
     expect(store.raw).toEqual(PAYLOAD);
   });
 
+  it("passes the explicit observation flag and retains exact native evidence", async () => {
+    const observations = { profile: "crawl_observations_v1", pages: [{url:"https://example.com/a", headings:null, links:null}], truncated:true, sha256:"a".repeat(64) };
+    const payload = {...PAYLOAD, observations};
+    runMock.mockResolvedValueOnce(success(payload));
+    const store = new CrawlStore();
+    expect(await store.run({observations:true})).toBe(true);
+    expect(runMock).toHaveBeenCalledWith("crawl", {args:{observations:true}});
+    expect(store.raw).toEqual(payload);
+  });
+
   it("keeps a clean crawl as a ready result with zero issues", async () => {
     runMock.mockResolvedValueOnce(
       success({ ...PAYLOAD, issues: [], summary: { ...PAYLOAD.summary, issues: 0 } }),

@@ -14,6 +14,8 @@ export const CLI_COMMAND_IDS = [
   "geo_content",
   "geo_policy",
   "geo_topics",
+  "geo_regression",
+  "geo_schema_regression",
   "init",
   "schedule_print",
   "logs_analyze",
@@ -84,6 +86,10 @@ export interface CliArgs {
   currentCollection?: string;
   start?: string;
   maxUrls?: number;
+  /** Crawl only: opt in to bounded recovered markup observations. */
+  observations?: boolean;
+  baselineFile?: string;
+  candidateFile?: string;
   /** `report_weekly` output directory / `backup_create` destination. */
   out?: string;
   /** `init` only: site URL, `sc-domain:` property, or a bare host. */

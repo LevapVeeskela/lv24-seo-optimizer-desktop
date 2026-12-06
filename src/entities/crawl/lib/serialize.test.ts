@@ -59,6 +59,12 @@ describe("issueDetailJson", () => {
 });
 
 describe("crawlResultJson", () => {
+  it("preserves native crawl observations without reconstructing unknowns", () => {
+    const observations={profile:"crawl_observations_v1",pages:[{url:"https://example.com/a?q=1",headings:null,links:[]}],truncated:true,sha256:"a".repeat(64)};
+    const data={summary:{urls:1},issues:[],observations};
+    expect(JSON.parse(crawlResultJson(data,{truncated:true},[])).data.observations).toEqual(observations);
+  });
+
   it("keeps the raw payload together with meta and warnings", () => {
     const raw = { summary: { urls: 1 }, issues: [] };
     const text = crawlResultJson(raw, { truncated: true }, ["crawl: 1 error"]);

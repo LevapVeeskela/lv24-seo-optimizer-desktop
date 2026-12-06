@@ -625,6 +625,28 @@ pub fn validate_log_file_path(raw: &str, label: &str) -> AppResult<PathBuf> {
     Ok(path)
 }
 
+/// One local static HTML snapshot, bounded by the engine profile.
+pub fn validate_html_snapshot_path(raw: &str) -> AppResult<PathBuf> {
+    let path = validate_log_file_path(raw, "HTML snapshot")?;
+    let extension = path.extension().and_then(|v| v.to_str()).unwrap_or("");
+    if !extension.eq_ignore_ascii_case("html") && !extension.eq_ignore_ascii_case("htm") {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "snapshot must end with .html or .htm",
+        ));
+    }
+    let size = fs::metadata(&path)
+        .map_err(|err| AppError::new("INVALID_PATH", format!("cannot inspect snapshot: {err}")))?
+        .len();
+    if size > 500_000 {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "snapshot exceeds 500000 bytes",
+        ));
+    }
+    Ok(path)
+}
+
 /// A topics inventory is one local JSON file with the engine's exact 2 MB cap.
 pub fn validate_topic_manifest_path(raw: &str) -> AppResult<PathBuf> {
     let path = validate_log_file_path(raw, "topic manifest")?;

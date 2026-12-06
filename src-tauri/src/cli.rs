@@ -13,8 +13,8 @@ use tokio::process::Command;
 use crate::error::{AppError, AppResult};
 use crate::paths::{
     validate_absolute_path, validate_backup_archive_path, validate_config_path,
-    validate_directory_path, validate_init_config_path, validate_init_data_dir,
-    validate_log_file_path, validate_topic_manifest_path, EngineLocation,
+    validate_directory_path, validate_html_snapshot_path, validate_init_config_path,
+    validate_init_data_dir, validate_log_file_path, validate_topic_manifest_path, EngineLocation,
 };
 
 /// Upper bounds keep a runaway engine from exhausting webview memory.
@@ -74,6 +74,8 @@ pub enum CliCommandId {
     GeoPolicy,
     /// Read-only analysis of one approved topic inventory.
     GeoTopics,
+    GeoRegression,
+    GeoSchemaRegression,
     /// Onboarding: writes a new `seo.toml` and its data directory.
     Init,
     /// Render a scheduler artefact (cron/systemd/windows); never installs it.
@@ -186,6 +188,8 @@ impl CliCommandId {
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
             "geo_topics" => Ok(Self::GeoTopics),
+            "geo_regression" => Ok(Self::GeoRegression),
+            "geo_schema_regression" => Ok(Self::GeoSchemaRegression),
             "init" => Ok(Self::Init),
             "schedule_print" => Ok(Self::SchedulePrint),
             "logs_analyze" => Ok(Self::LogsAnalyze),
@@ -232,7 +236,7 @@ impl CliCommandId {
             .with_details(serde_json::json!({
                 "allowed": [
                     "version", "stats", "config_show", "doctor", "properties",
-                    "auth_status", "auth_login", "report_weekly", "report_diff", "content_decay", "crawl", "geo_content", "geo_policy", "geo_topics",
+                    "auth_status", "auth_login", "report_weekly", "report_diff", "content_decay", "crawl", "geo_content", "geo_policy", "geo_topics", "geo_regression", "geo_schema_regression",
                     "init", "schedule_print", "logs_analyze", "tasks_list",
                     "tasks_add", "tasks_update", "backup_create", "backup_restore",
                     "portfolio_list", "schedule_install", "sitemap_submit",
@@ -265,6 +269,8 @@ impl CliCommandId {
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
             Self::GeoTopics => "geo_topics",
+            Self::GeoRegression => "geo_regression",
+            Self::GeoSchemaRegression => "geo_schema_regression",
             Self::Init => "init",
             Self::SchedulePrint => "schedule_print",
             Self::LogsAnalyze => "logs_analyze",
@@ -408,7 +414,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl => Duration::from_secs(600),
-            Self::GeoContent | Self::GeoPolicy | Self::GeoTopics => Duration::from_secs(120),
+            Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
             // The Google loopback waits ~180s for consent; keep headroom for a
             // cold sidecar and the token exchange.
@@ -501,6 +507,9 @@ pub struct CliArgs {
     pub current_collection: Option<String>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
+    pub observations: Option<bool>,
+    pub baseline_file: Option<String>,
+    pub candidate_file: Option<String>,
     /// Report output directory. Only `report_weekly` accepts it; the shell
     /// resolves the default and checks that any webview value stays under the
     /// app export directory.
@@ -844,6 +853,32 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::GeoRegression | CliCommandId::GeoSchemaRegression => {
+            let sub = if command == CliCommandId::GeoRegression {
+                "regression"
+            } else {
+                "schema-regression"
+            };
+            vec![
+                "geo".into(),
+                sub.into(),
+                "--baseline".into(),
+                validate_html_snapshot_path(required_arg(
+                    args.baseline_file.as_deref(),
+                    "baselineFile",
+                )?)?
+                .display()
+                .to_string(),
+                "--candidate".into(),
+                validate_html_snapshot_path(required_arg(
+                    args.candidate_file.as_deref(),
+                    "candidateFile",
+                )?)?
+                .display()
+                .to_string(),
+                "--json".into(),
+            ]
+        }
         CliCommandId::GeoTopics => vec![
             "geo".into(),
             "topics".into(),
@@ -879,6 +914,9 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             if let Some(max_urls) = args.max_urls {
                 argv.push("--max-urls".into());
                 argv.push(max_urls.to_string());
+            }
+            if args.observations == Some(true) {
+                argv.push("--observations".into());
             }
             argv.push("--json".into());
             argv
@@ -1622,6 +1660,9 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("currentCollection", args.current_collection.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
+    add("observations", args.observations.is_some());
+    add("baselineFile", args.baseline_file.is_some());
+    add("candidateFile", args.candidate_file.is_some());
     add("out", args.out.is_some());
     add("provider", args.provider.is_some());
     add("property", args.property.is_some());
@@ -1754,6 +1795,16 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         ))
     };
 
+    if !matches!(
+        command,
+        CliCommandId::GeoRegression | CliCommandId::GeoSchemaRegression
+    ) && (args.baseline_file.is_some() || args.candidate_file.is_some())
+    {
+        return reject("snapshot files");
+    }
+    if command != CliCommandId::Crawl && args.observations.is_some() {
+        return reject("observations");
+    }
     if command != CliCommandId::ContentDecay
         && (args.previous_collection.is_some() || args.current_collection.is_some())
     {
@@ -1794,6 +1845,17 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             {
                 return reject("identical collection IDs");
             }
+        }
+        CliCommandId::GeoRegression | CliCommandId::GeoSchemaRegression => {
+            reject_unexpected_args(command, args, &["baselineFile", "candidateFile"])?;
+            validate_html_snapshot_path(required_arg(
+                args.baseline_file.as_deref(),
+                "baselineFile",
+            )?)?;
+            validate_html_snapshot_path(required_arg(
+                args.candidate_file.as_deref(),
+                "candidateFile",
+            )?)?;
         }
         CliCommandId::GeoTopics => {
             reject_unexpected_args(command, args, &["file"])?;
@@ -4520,6 +4582,57 @@ mod tests {
     }
 
     #[test]
+    fn regression_commands_only_accept_two_local_html_snapshots() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().join("base.html");
+        let candidate = dir.path().join("candidate.htm");
+        std::fs::write(&base, "<html></html>").unwrap();
+        std::fs::write(&candidate, "<html></html>").unwrap();
+        let args = CliArgs {
+            baseline_file: Some(base.display().to_string()),
+            candidate_file: Some(candidate.display().to_string()),
+            ..Default::default()
+        };
+        for (c, sub) in [
+            (CliCommandId::GeoRegression, "regression"),
+            (CliCommandId::GeoSchemaRegression, "schema-regression"),
+        ] {
+            assert!(!c.requires_config());
+            assert_eq!(c.write_kind(), WriteKind::None);
+            assert_eq!(
+                build_argv(c, &args).unwrap(),
+                vec![
+                    "geo".to_owned(),
+                    sub.into(),
+                    "--baseline".into(),
+                    base.display().to_string(),
+                    "--candidate".into(),
+                    candidate.display().to_string(),
+                    "--json".into()
+                ]
+            );
+            assert!(build_argv(c, &CliArgs::default()).is_err());
+            assert!(build_argv(
+                c,
+                &CliArgs {
+                    allow_write: Some(true),
+                    ..args.clone()
+                }
+            )
+            .is_err());
+            assert!(build_argv(
+                c,
+                &CliArgs {
+                    candidate_file: Some("https://example.com".into()),
+                    ..args.clone()
+                }
+            )
+            .is_err());
+        }
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+    }
+
+    #[test]
     fn geo_topics_is_read_only_and_only_accepts_one_json_manifest() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("topics.json");
@@ -4782,6 +4895,31 @@ mod tests {
                 "--json"
             ]
         );
+    }
+
+    #[test]
+    fn crawl_observations_are_explicit_and_exclusive() {
+        let args = CliArgs {
+            observations: Some(true),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(CliCommandId::Crawl, &args).unwrap(),
+            ["crawl", "--observations", "--json"]
+        );
+        assert_eq!(
+            build_argv(
+                CliCommandId::Crawl,
+                &CliArgs {
+                    observations: Some(false),
+                    ..Default::default()
+                }
+            )
+            .unwrap(),
+            ["crawl", "--json"]
+        );
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        assert!(build_argv(CliCommandId::GeoTopics, &args).is_err());
     }
 
     #[test]

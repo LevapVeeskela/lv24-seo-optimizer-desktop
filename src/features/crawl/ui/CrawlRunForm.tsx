@@ -9,6 +9,8 @@ export interface CrawlRunFormProps {
   maxUrls: string;
   startInvalid: boolean;
   maxUrlsInvalid: boolean;
+  observations: boolean;
+  onObservationsChange: (value: boolean) => void;
   loading: boolean;
   disabled: boolean;
   onStartChange: (value: string) => void;
@@ -22,6 +24,8 @@ export function CrawlRunForm({
   maxUrls,
   startInvalid,
   maxUrlsInvalid,
+  observations,
+  onObservationsChange,
   loading,
   disabled,
   onStartChange,
@@ -87,6 +91,12 @@ export function CrawlRunForm({
           />
         </Field>
       </div>
+      <label className="row">
+        <input type="checkbox" checked={observations} disabled={disabled || loading}
+          onChange={e => onObservationsChange(e.target.checked)} />
+        {copy.observationsLabel}
+      </label>
+      <p className="muted small">{copy.observationsHint}</p>
       <div className="crawl-form-actions">
         <Button
           type="submit"

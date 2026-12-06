@@ -1,0 +1,77 @@
+{
+  "data": {
+    "baseline": {
+      "bytes": 205,
+      "sha256": "3a69c64400c1e512cbef229d42eb63a9282322b03a97685170f443e7b9016bc1",
+      "state": "observed"
+    },
+    "blocking_rules": [
+      "title-missing",
+      "meta-description-missing",
+      "h1-missing"
+    ],
+    "candidate": {
+      "bytes": 53,
+      "sha256": "c4ad89d5b79b771369a97beea5edef21c5b61527828f98f51b6a0275d5b2fc76",
+      "state": "observed"
+    },
+    "changes": [
+      {
+        "baseline_count": 0,
+        "candidate_count": 1,
+        "change": "new",
+        "rule_id": "title-missing",
+        "severity": "high"
+      },
+      {
+        "baseline_count": 0,
+        "candidate_count": 1,
+        "change": "new",
+        "rule_id": "meta-description-missing",
+        "severity": "medium"
+      },
+      {
+        "baseline_count": 0,
+        "candidate_count": 1,
+        "change": "new",
+        "rule_id": "h1-missing",
+        "severity": "medium"
+      },
+      {
+        "baseline_count": 0,
+        "candidate_count": 0,
+        "change": "unchanged",
+        "rule_id": "image-alt-missing",
+        "severity": "medium"
+      },
+      {
+        "baseline_count": 0,
+        "candidate_count": 0,
+        "change": "unchanged",
+        "rule_id": "image-loading-conflict",
+        "severity": "low"
+      }
+    ],
+    "fail_on": "medium",
+    "profile": "single_page_markup_v1",
+    "state": "failed"
+  },
+  "meta": {
+    "complete": true,
+    "gate_exit_code": 6,
+    "limitations": [
+      "Caller must supply snapshots of the same page; identity is not verified.",
+      "Fixed static single-page profile only; no live HTTP, rendering or indexability claim.",
+      "Explicit html/head/body and matching tags required; no browser error recovery.",
+      "Rule counts are markup findings, not ranking effects or site-wide coverage."
+    ],
+    "request_count": 0,
+    "source": "local_html_snapshots",
+    "strict": true,
+    "total": 5,
+    "truncated": false,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

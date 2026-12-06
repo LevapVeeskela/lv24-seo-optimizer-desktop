@@ -75,6 +75,8 @@ pub struct AppState {
     approved_log_files: Mutex<HashSet<PathBuf>>,
     /// Only the most recent topic manifest picked in this session.
     approved_topic_manifest: Mutex<Option<PathBuf>>,
+    approved_baseline_snapshot: Mutex<Option<PathBuf>>,
+    approved_candidate_snapshot: Mutex<Option<PathBuf>>,
     /// Backup archives the user picked in the native file dialog.
     /// `backup_restore` reads only one of these.
     approved_backup_archives: Mutex<HashSet<PathBuf>>,
@@ -95,6 +97,8 @@ impl AppState {
             approved_directories: Mutex::new(HashSet::new()),
             approved_log_files: Mutex::new(HashSet::new()),
             approved_topic_manifest: Mutex::new(None),
+            approved_baseline_snapshot: Mutex::new(None),
+            approved_candidate_snapshot: Mutex::new(None),
             approved_backup_archives: Mutex::new(HashSet::new()),
             write_secret: Zeroizing::new(generate_write_secret()?),
             update: UpdateGate::default(),
@@ -228,6 +232,44 @@ impl AppState {
             Ok(canonical) => approved.iter().any(|path| same_path(path, &canonical)),
             Err(_) => approved.iter().any(|path| same_path(path, candidate)),
         }
+    }
+
+    fn snapshot_slot(&self, role: &str) -> AppResult<&Mutex<Option<PathBuf>>> {
+        match role {
+            "baseline" => Ok(&self.approved_baseline_snapshot),
+            "candidate" => Ok(&self.approved_candidate_snapshot),
+            _ => Err(AppError::new("INVALID_ARGUMENT", "invalid snapshot role")),
+        }
+    }
+
+    fn approve_snapshot(&self, path: &Path, role: &str) -> AppResult<PathBuf> {
+        let slot = self.snapshot_slot(role)?;
+        let validated = paths::validate_html_snapshot_path(&path.display().to_string())?;
+        let canonical = fs::canonicalize(&validated).map_err(|err| {
+            AppError::new("INVALID_PATH", format!("cannot resolve snapshot: {err}"))
+        })?;
+        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(canonical);
+        Ok(validated)
+    }
+
+    fn ensure_snapshot_allowed(&self, raw: &str, role: &str) -> AppResult<PathBuf> {
+        let slot = self.snapshot_slot(role)?;
+        let validated = paths::validate_html_snapshot_path(raw)?;
+        let canonical = fs::canonicalize(&validated).map_err(|err| {
+            AppError::new("INVALID_PATH", format!("cannot resolve snapshot: {err}"))
+        })?;
+        if slot
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .is_some_and(|p| same_path(p, &canonical))
+        {
+            return Ok(validated);
+        }
+        Err(AppError::new(
+            "PATH_NOT_APPROVED",
+            "choose the snapshot for this role with the native file dialog",
+        ))
     }
 
     fn approve_topic_manifest(&self, raw: &Path) -> AppResult<PathBuf> {
@@ -830,6 +872,33 @@ pub async fn pick_log_file(
     Ok(Some(approved.display().to_string()))
 }
 
+/// Select one local HTML snapshot for the explicit comparison role.
+#[tauri::command]
+pub async fn pick_regression_snapshot(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    role: String,
+) -> Result<Option<String>, AppError> {
+    state.snapshot_slot(&role)?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title(format!("HTML snapshot: {role}"))
+        .add_filter("HTML", &["html", "htm"])
+        .blocking_pick_file();
+    let Some(file) = picked else {
+        return Ok(None);
+    };
+    let path = file.into_path().map_err(|err| {
+        AppError::new(
+            "INVALID_PATH",
+            format!("cannot resolve picked snapshot: {err}"),
+        )
+    })?;
+    let approved = state.approve_snapshot(&path, &role)?;
+    Ok(Some(approved.display().to_string()))
+}
+
 /// Select exactly one local JSON topic manifest. No arbitrary path approval.
 #[tauri::command]
 pub async fn pick_topic_manifest(
@@ -986,6 +1055,8 @@ pub async fn cli_run(
             | CliCommandId::GeoContent
             | CliCommandId::GeoPolicy
             | CliCommandId::GeoTopics
+            | CliCommandId::GeoRegression
+            | CliCommandId::GeoSchemaRegression
     ) && requested_config
         .as_deref()
         .is_some_and(|value| !value.trim().is_empty())
@@ -1004,6 +1075,8 @@ pub async fn cli_run(
             | CliCommandId::GeoContent
             | CliCommandId::GeoPolicy
             | CliCommandId::GeoTopics
+            | CliCommandId::GeoRegression
+            | CliCommandId::GeoSchemaRegression
     ) {
         // `init` targets a config that is not active yet; `logs analyze` reads
         // one local file and must keep working even when the workspace config
@@ -1079,6 +1152,23 @@ pub async fn cli_run(
                 .display()
                 .to_string(),
         );
+    }
+    if matches!(
+        command,
+        CliCommandId::GeoRegression | CliCommandId::GeoSchemaRegression
+    ) {
+        let baseline = args
+            .baseline_file
+            .as_deref()
+            .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "baselineFile is required"))?;
+        let candidate = args
+            .candidate_file
+            .as_deref()
+            .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "candidateFile is required"))?;
+        let baseline = state.ensure_snapshot_allowed(baseline, "baseline")?;
+        let candidate = state.ensure_snapshot_allowed(candidate, "candidate")?;
+        args.baseline_file = Some(baseline.display().to_string());
+        args.candidate_file = Some(candidate.display().to_string());
     }
     if command == CliCommandId::GeoTopics {
         let file = args
@@ -1193,7 +1283,9 @@ pub async fn cli_run(
         | CliCommandId::PortfolioList
         | CliCommandId::GeoContent
         | CliCommandId::GeoPolicy
-        | CliCommandId::GeoTopics => None,
+        | CliCommandId::GeoTopics
+        | CliCommandId::GeoRegression
+        | CliCommandId::GeoSchemaRegression => None,
         _ => config_path.as_deref(),
     };
     let location = paths::locate_engine(&app)?;
@@ -2389,6 +2481,53 @@ mod tests {
         fs::write(&file, "x").unwrap();
         assert_eq!(
             report_output_dir(&state, Some(file.display().to_string()))
+                .unwrap_err()
+                .code(),
+            "INVALID_PATH"
+        );
+    }
+
+    #[test]
+    fn regression_snapshot_approval_is_role_specific_and_bounded() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = app_state(dir.path(), None);
+        let a = dir.path().join("a.html");
+        let b = dir.path().join("b.htm");
+        let c = dir.path().join("c.html");
+        for p in [&a, &b, &c] {
+            fs::write(p, "<html></html>").unwrap();
+        }
+        assert_eq!(
+            state
+                .ensure_snapshot_allowed(&a.display().to_string(), "baseline")
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
+        state.approve_snapshot(&a, "baseline").unwrap();
+        state.approve_snapshot(&b, "candidate").unwrap();
+        assert!(state
+            .ensure_snapshot_allowed(&a.display().to_string(), "baseline")
+            .is_ok());
+        assert!(state
+            .ensure_snapshot_allowed(&b.display().to_string(), "candidate")
+            .is_ok());
+        assert_eq!(
+            state
+                .ensure_snapshot_allowed(&a.display().to_string(), "candidate")
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
+        assert!(state.approve_snapshot(&a, "other").is_err());
+        state.approve_snapshot(&c, "baseline").unwrap();
+        assert!(state
+            .ensure_snapshot_allowed(&a.display().to_string(), "baseline")
+            .is_err());
+        fs::write(&b, vec![b' '; 500_001]).unwrap();
+        assert_eq!(
+            state
+                .ensure_snapshot_allowed(&b.display().to_string(), "candidate")
                 .unwrap_err()
                 .code(),
             "INVALID_PATH"
