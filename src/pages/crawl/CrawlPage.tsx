@@ -37,6 +37,7 @@ export const CrawlPage = observer(function CrawlPage() {
   const copy = useMemo(() => crawlCopy(locale), [locale]);
   const [start, setStart] = useState("");
   const [maxUrls, setMaxUrls] = useState("");
+  const [observations, setObservations] = useState(false);
   const [startInvalid, setStartInvalid] = useState(false);
   const [maxUrlsInvalid, setMaxUrlsInvalid] = useState(false);
   const [filters, setFilters] = useState<CrawlFilters>({
@@ -75,7 +76,8 @@ export const CrawlPage = observer(function CrawlPage() {
       return;
     }
     setFilters({ ...CRAWL_FILTERS_DEFAULT });
-    const args: { start?: string; maxUrls?: number } = {};
+    const args: { start?: string; maxUrls?: number; observations?: boolean } = {};
+    if (observations) args.observations = true;
     if (trimmedStart) {
       args.start = trimmedStart;
     }
@@ -156,6 +158,8 @@ export const CrawlPage = observer(function CrawlPage() {
           maxUrls={maxUrls}
           startInvalid={startInvalid}
           maxUrlsInvalid={maxUrlsInvalid}
+          observations={observations}
+          onObservationsChange={setObservations}
           loading={store.loading}
           disabled={blocked}
           onStartChange={(value) => {

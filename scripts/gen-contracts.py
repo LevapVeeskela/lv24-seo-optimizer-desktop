@@ -72,6 +72,11 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture("geo-policy-unknown", ["geo", "policy", "--site", "https://unavailable.example", "--strict", "--json"], 5),
     Fixture("geo-topics-lexical", ["geo", "topics", "--manifest", "topics-v1.json", "--strict", "--json"], 5),
     Fixture("geo-topics-embedding", ["geo", "topics", "--manifest", "topics-v2.json", "--strict", "--json"], 5),
+    Fixture("geo-regression-failed", ["geo", "regression", "--baseline", "baseline.html", "--candidate", "candidate.html", "--json"], 6),
+    Fixture("geo-regression-passed", ["geo", "regression", "--baseline", "baseline.html", "--candidate", "baseline.html", "--json"], 0),
+    Fixture("geo-regression-unknown", ["geo", "regression", "--baseline", "baseline.html", "--candidate", "ambiguous.html", "--json"], 5),
+    Fixture("geo-schema-regression-failed", ["geo", "schema-regression", "--baseline", "baseline.html", "--candidate", "candidate.html", "--json"], 6),
+    Fixture("geo-schema-regression-unknown", ["geo", "schema-regression", "--baseline", "baseline.html", "--candidate", "ambiguous.html", "--json"], 5),
     Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
@@ -363,6 +368,9 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
             "https://example.com/c": None,
         })
         (workspace / "topics-v2.json").write_bytes(_json_bytes(topic))
+
+        (workspace / "baseline.html").write_bytes(b'<html><head><title>Example</title><meta name="description" content="Example"><script type="application/ld+json">{"@type":"Organization","name":"Example"}</script></head><body><h1>Example</h1></body></html>')
+        (workspace / "candidate.html").write_bytes(b"<html><head></head><body><p>Example</p></body></html>")
 
         for fixture in FIXTURES:
             if fixture.name == "indexing-write-attempts":

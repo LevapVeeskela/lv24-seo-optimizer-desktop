@@ -66,6 +66,8 @@ export interface CrawlCopy {
   limitations: string;
   exportTitle: string;
   exportHint: string;
+  observationsLabel: string;
+  observationsHint: string;
   exportJson: string;
   exportCsv: string;
   exporting: string;
@@ -76,6 +78,8 @@ export interface CrawlCopy {
 }
 
 const en: CrawlCopy = {
+  observationsLabel: "Include observed headings and links in JSON",
+  observationsHint: "Optional bounded export from this crawl; unknown stays unknown. Review URL query parameters before sharing.",
   title: "Site crawl",
   subtitle:
     "Fetch the site within a URL budget and review every rule violation with evidence.",
@@ -156,6 +160,8 @@ const en: CrawlCopy = {
 };
 
 const ru: CrawlCopy = {
+  observationsLabel: "Добавить наблюдаемые заголовки и ссылки в JSON",
+  observationsHint: "Ограниченные данные текущего обхода; неизвестное остаётся неизвестным. Перед передачей проверьте параметры URL.",
   title: "Краулинг сайта",
   subtitle:
     "Обойдите сайт в пределах бюджета URL и разберите каждое нарушение правил с доказательствами.",
@@ -236,6 +242,8 @@ const ru: CrawlCopy = {
 };
 
 const zh: CrawlCopy = {
+  observationsLabel: "在 JSON 中包含观察到的标题和链接",
+  observationsHint: "本次抓取的有限证据；未知仍为未知。共享前请检查 URL 查询参数。",
   title: "网站抓取",
   subtitle: "在 URL 预算内抓取网站，并查看每条规则问题的证据。",
   lastRun: "上次运行",

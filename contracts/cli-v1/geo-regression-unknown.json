@@ -1,0 +1,38 @@
+{
+  "data": {
+    "baseline": {
+      "bytes": 205,
+      "sha256": "3a69c64400c1e512cbef229d42eb63a9282322b03a97685170f443e7b9016bc1",
+      "state": "observed"
+    },
+    "blocking_rules": null,
+    "candidate": {
+      "bytes": 30,
+      "sha256": "52c295f232332db015436b36958db286ffe2a87c61ce806226aed446fca787a1",
+      "state": "unknown"
+    },
+    "changes": null,
+    "fail_on": "medium",
+    "profile": "single_page_markup_v1",
+    "state": "unknown"
+  },
+  "meta": {
+    "complete": false,
+    "gate_exit_code": 5,
+    "limitations": [
+      "Caller must supply snapshots of the same page; identity is not verified.",
+      "Fixed static single-page profile only; no live HTTP, rendering or indexability claim.",
+      "Explicit html/head/body and matching tags required; no browser error recovery.",
+      "Rule counts are markup findings, not ranking effects or site-wide coverage.",
+      "At least one snapshot is structurally incomplete; no gate pass."
+    ],
+    "request_count": 0,
+    "source": "local_html_snapshots",
+    "strict": true,
+    "total": 5,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}

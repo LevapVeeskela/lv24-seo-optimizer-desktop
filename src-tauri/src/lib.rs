@@ -38,6 +38,7 @@ pub fn run() {
             commands::pick_directory,
             commands::pick_log_file,
             commands::pick_topic_manifest,
+            commands::pick_regression_snapshot,
             commands::pick_backup_archive,
             commands::open_path,
             commands::open_bing_sitescan,

@@ -17,6 +17,7 @@ export interface CrawlRunArgs {
   start?: string;
   /** Engine-validated range is 1..10000; blank means the configured budget. */
   maxUrls?: number;
+  observations?: boolean;
 }
 
 /**

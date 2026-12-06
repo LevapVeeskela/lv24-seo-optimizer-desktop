@@ -89,6 +89,71 @@
       "exitCode": 5,
       "file": "geo-policy-unknown.json"
     },
+    "geo-regression-failed": {
+      "command": [
+        "geo",
+        "regression",
+        "--baseline",
+        "baseline.html",
+        "--candidate",
+        "candidate.html",
+        "--json"
+      ],
+      "exitCode": 6,
+      "file": "geo-regression-failed.json"
+    },
+    "geo-regression-passed": {
+      "command": [
+        "geo",
+        "regression",
+        "--baseline",
+        "baseline.html",
+        "--candidate",
+        "baseline.html",
+        "--json"
+      ],
+      "exitCode": 0,
+      "file": "geo-regression-passed.json"
+    },
+    "geo-regression-unknown": {
+      "command": [
+        "geo",
+        "regression",
+        "--baseline",
+        "baseline.html",
+        "--candidate",
+        "ambiguous.html",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-regression-unknown.json"
+    },
+    "geo-schema-regression-failed": {
+      "command": [
+        "geo",
+        "schema-regression",
+        "--baseline",
+        "baseline.html",
+        "--candidate",
+        "candidate.html",
+        "--json"
+      ],
+      "exitCode": 6,
+      "file": "geo-schema-regression-failed.json"
+    },
+    "geo-schema-regression-unknown": {
+      "command": [
+        "geo",
+        "schema-regression",
+        "--baseline",
+        "baseline.html",
+        "--candidate",
+        "ambiguous.html",
+        "--json"
+      ],
+      "exitCode": 5,
+      "file": "geo-schema-regression-unknown.json"
+    },
     "geo-topics-embedding": {
       "command": [
         "geo",

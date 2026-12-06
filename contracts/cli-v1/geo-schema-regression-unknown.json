@@ -1,0 +1,40 @@
+{
+  "data": {
+    "baseline": {
+      "bytes": 205,
+      "jsonld_blocks": 1,
+      "sha256": "3a69c64400c1e512cbef229d42eb63a9282322b03a97685170f443e7b9016bc1",
+      "state": "observed"
+    },
+    "blocking_types": null,
+    "candidate": {
+      "bytes": 30,
+      "jsonld_blocks": null,
+      "sha256": "52c295f232332db015436b36958db286ffe2a87c61ce806226aed446fca787a1",
+      "state": "unknown"
+    },
+    "changes": null,
+    "profile": "literal_jsonld_v1",
+    "state": "unknown"
+  },
+  "meta": {
+    "complete": false,
+    "gate_exit_code": 5,
+    "limitations": [
+      "Caller must supply comparable HTML snapshots of the same intended page.",
+      "Literal supported JSON-LD types only; no context expansion or entity resolution.",
+      "Nested property nodes, Microdata, RDFa and inactive markup are outside this profile.",
+      "Existing LV24 field checks are not a current provider eligibility guarantee.",
+      "Aggregate counts do not identify which entity changed or prove ranking impact.",
+      "Incomplete document or unsupported JSON-LD; no gate pass."
+    ],
+    "request_count": 0,
+    "source": "local_html_snapshots",
+    "strict": true,
+    "total": 15,
+    "truncated": true,
+    "version": "0.17.0"
+  },
+  "ok": true,
+  "warnings": []
+}
