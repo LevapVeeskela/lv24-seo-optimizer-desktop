@@ -10,6 +10,8 @@ export const CLI_COMMAND_IDS = [
   "report_weekly",
   "report_diff",
   "crawl",
+  "geo_content",
+  "geo_policy",
   "init",
   "schedule_print",
   "logs_analyze",

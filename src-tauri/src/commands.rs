@@ -18,9 +18,9 @@ use crate::error::{AppError, AppResult, ErrorInfo};
 use crate::paths;
 use crate::settings::{Settings, SettingsPatch, SettingsStore};
 
-/// Engine 0.16.0 provides the durable recovery and report delivery contracts.
-/// Older engines are not compatible with the recovery UI.
-pub const MIN_ENGINE_VERSION: &str = "0.16.0";
+/// Engine 0.17.0 provides recovery and AEO evidence contracts.
+/// Older engines are not compatible with the complete UI.
+pub const MIN_ENGINE_VERSION: &str = "0.17.0";
 
 /// Progress event emitted by the Rust updater while it downloads a release.
 pub const UPDATE_PROGRESS_EVENT: &str = "update://progress";
@@ -916,20 +916,26 @@ pub async fn cli_run(
         }
     }
 
-    if command == CliCommandId::PortfolioList
-        && requested_config
-            .as_deref()
-            .is_some_and(|value| !value.trim().is_empty())
+    if matches!(
+        command,
+        CliCommandId::PortfolioList | CliCommandId::GeoContent | CliCommandId::GeoPolicy
+    ) && requested_config
+        .as_deref()
+        .is_some_and(|value| !value.trim().is_empty())
     {
         // A portfolio roll-up spans projects; it never uses the active config.
         return Err(AppError::new(
             "INVALID_ARGUMENT",
-            "portfolio_list does not use a project config",
+            format!("{} does not use a project config", command.id()),
         ));
     }
     let config_path = if matches!(
         command,
-        CliCommandId::Init | CliCommandId::LogsAnalyze | CliCommandId::PortfolioList
+        CliCommandId::Init
+            | CliCommandId::LogsAnalyze
+            | CliCommandId::PortfolioList
+            | CliCommandId::GeoContent
+            | CliCommandId::GeoPolicy
     ) {
         // `init` targets a config that is not active yet; `logs analyze` reads
         // one local file and must keep working even when the workspace config
@@ -1108,7 +1114,9 @@ pub async fn cli_run(
         | CliCommandId::BingIssues
         | CliCommandId::BingQuota
         | CliCommandId::LogsAnalyze
-        | CliCommandId::PortfolioList => None,
+        | CliCommandId::PortfolioList
+        | CliCommandId::GeoContent
+        | CliCommandId::GeoPolicy => None,
         _ => config_path.as_deref(),
     };
     let location = paths::locate_engine(&app)?;
@@ -2773,9 +2781,9 @@ mod tests {
 
     #[test]
     fn engine_version_comparison_is_numeric() {
-        assert_eq!(MIN_ENGINE_VERSION, "0.16.0");
+        assert_eq!(MIN_ENGINE_VERSION, "0.17.0");
         assert!(version_at_least(MIN_ENGINE_VERSION, MIN_ENGINE_VERSION));
-        assert!(version_at_least("0.16.0", MIN_ENGINE_VERSION));
+        assert!(!version_at_least("0.16.0", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.15.4", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.15.3", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.15.2", MIN_ENGINE_VERSION));

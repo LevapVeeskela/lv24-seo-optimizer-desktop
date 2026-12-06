@@ -66,6 +66,10 @@ FIXTURES: tuple[Fixture, ...] = (
         0,
     ),
     Fixture("report-diff-no-store", ["report", "diff", "--json"], 2),
+    Fixture("geo-content-observed", ["geo", "content", "--file", "evidence.html", "--strict", "--json"], 0),
+    Fixture("geo-content-unknown", ["geo", "content", "--file", "ambiguous.html", "--strict", "--json"], 5),
+    Fixture("geo-policy-observed", ["geo", "policy", "--site", "https://example.com", "--strict", "--json"], 0),
+    Fixture("geo-policy-unknown", ["geo", "policy", "--site", "https://unavailable.example", "--strict", "--json"], 5),
     Fixture("indexing-write-attempts", ["indexing", "write-attempts", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("indexing-write-items", ["indexing", "write-attempts", "--attempt-id", "1", "--limit", "50", "--offset", "0", "--json"], 0),
     Fixture("report-delivery-attempts", ["report", "delivery-attempts", "--include-resolved", "--limit", "50", "--offset", "0", "--json"], 0),
@@ -130,7 +134,26 @@ def _run(
     timeout: int = 120,
 ) -> tuple[dict[str, Any] | None, int, str]:
     # The console entry point is not importable as ``python -m``; call the Typer app directly.
-    command = [sys.executable, "-c", "from lv24_seo.cli.main import app; app()", *args]
+    entry = "from lv24_seo.cli.main import app; app()"
+    if args[:2] == ["geo", "policy"]:
+        # Exercise the installed CLI with a deterministic, network-free transport.
+        # Only the transport/resolver are substituted, never the evidence analyzer.
+        entry = r"""import httpx
+from lv24_seo.analysis import geo
+from lv24_seo.crawl.fetcher import Fetcher
+from lv24_seo.cli.main import app
+def handler(request):
+    if request.url.host == "unavailable.example":
+        return httpx.Response(503)
+    if request.url.path == "/robots.txt":
+        return httpx.Response(200, text="User-agent: GPTBot\nDisallow: /\nUser-agent: *\nAllow: /\n", headers={"content-type": "text/plain"})
+    if request.url.path == "/llms.txt":
+        return httpx.Response(200, text="# Example\n## Docs\n- [Guide](https://example.com/guide)\n", headers={"content-type": "text/plain"})
+    raise AssertionError("unexpected request")
+geo.Fetcher = lambda **kwargs: Fetcher(transport=httpx.MockTransport(handler), resolver=lambda _: ["93.184.216.34"], **kwargs)
+app()
+"""
+    command = [sys.executable, "-c", entry, *args]
     try:
         proc = subprocess.run(
             command,
@@ -315,6 +338,8 @@ def _generate(expected_version: str) -> dict[Path, bytes]:
         workspace.mkdir()
         home.mkdir()
         env = _clean_env(home)
+        (workspace / "evidence.html").write_text("<html><body><main><h2>What is SEO?</h2><p>Search optimization.</p><cite>Example source</cite></main></body></html>", encoding="utf-8")
+        (workspace / "ambiguous.html").write_text("<html><body><main><h2>Unclosed", encoding="utf-8")
 
         for fixture in FIXTURES:
             if fixture.name == "indexing-write-attempts":

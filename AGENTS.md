@@ -2,7 +2,7 @@
 
 ## Start here
 
-1. [`README.md`](README.md) — product, install, status (published `0.9.9`, source candidate `0.10.0` / engine `0.16.0`).
+1. [`README.md`](README.md) — product, install, status (published `0.9.9`, source candidate `0.10.0` / engine `0.17.0`).
 2. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — trust boundary, envelope, engine gate, config
    writes, updates, invariants.
 3. [`docs/README.md`](docs/README.md) — doc map; [`docs/architecture/`](docs/architecture/README.md)
@@ -43,7 +43,7 @@ node scripts/check-contracts.mjs --update
 Build a sidecar and a bundle (host-only; PyInstaller does not cross-compile):
 
 ```bash
-python scripts/build-sidecar.py --engine-version 0.16.0 --target x86_64-pc-windows-msvc
+python scripts/build-sidecar.py --engine-version 0.17.0 --target x86_64-pc-windows-msvc
 node scripts/verify-sidecar.mjs --root src-tauri/engine --target x86_64-pc-windows-msvc --write
 npm run tauri build -- --bundles nsis
 npm run package:portable
