@@ -22,11 +22,14 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from datetime import datetime, timezone
+from email.parser import BytesParser
 from pathlib import Path
 from typing import Any
 
@@ -163,9 +166,30 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _validate_wheel(path: Path, digest: str, version: str) -> None:
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+        raise SystemExit("wheel SHA-256 must contain 64 hex digits")
+    if path.is_symlink() or not path.is_file() or path.suffix != ".whl":
+        raise SystemExit("engine wheel must be a regular .whl file")
+    if _sha256(path) != digest.lower():
+        raise SystemExit("engine wheel SHA-256 mismatch")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = [i for i in archive.infolist() if i.filename.endswith(".dist-info/METADATA")]
+            if len(entries) != 1 or entries[0].file_size > 1024 * 1024:
+                raise SystemExit("invalid wheel metadata inventory")
+            meta = BytesParser().parsebytes(archive.read(entries[0]))
+            if meta.get_all("Name") != ["lv24-seo"] or meta.get_all("Version") != [version]:
+                raise SystemExit("engine wheel name/version mismatch")
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise SystemExit("invalid engine wheel") from exc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine-version", default=None, help="pinned lv24-seo version")
+    parser.add_argument("--engine-wheel", type=Path, help="local candidate wheel; requires SHA-256 and explicit external output")
+    parser.add_argument("--wheel-sha256", help="expected SHA-256 from trusted qualification evidence")
     parser.add_argument("--target", default=None, help="Rust target triple (host-only build)")
     parser.add_argument("--out", default="src-tauri/engine", help="output parent directory")
     parser.add_argument("--python", default=None, help="Python version for uv (default: pin)")
@@ -183,7 +207,14 @@ def main(argv: list[str] | None = None) -> int:
     if not pinned_version:
         raise SystemExit(f"missing version in {PIN_PATH}")
     engine_version = args.engine_version or pinned_version
-    if engine_version != pinned_version:
+    local = args.engine_wheel is not None
+    if local != bool(args.wheel_sha256):
+        parser.error("--engine-wheel and --wheel-sha256 must be supplied together")
+    if local:
+        if not args.engine_version or args.skip_smoke or args.out == "src-tauri/engine":
+            parser.error("local wheel requires explicit engine version, external output and smoke test")
+        _validate_wheel(args.engine_wheel, args.wheel_sha256, engine_version)
+    if not local and engine_version != pinned_version:
         raise SystemExit(
             f"engine {engine_version} is not the pinned {pinned_version}; "
             "update scripts/cli-checksums.json deliberately instead of overriding it here"
@@ -221,9 +252,15 @@ def main(argv: list[str] | None = None) -> int:
     if not out.is_absolute():
         out = ROOT / out
     out = out.resolve()
+    if local and (out == ROOT or ROOT in out.parents or out in ROOT.parents):
+        parser.error("local wheel output must be outside the repository and its ancestors")
     app_dir = out / args.name
     if app_dir.parent != out:
         raise SystemExit("refusing to write outside the output directory")
+    if local and out.exists() and any(out.iterdir()):
+        parser.error("local wheel output must be empty to avoid replacing existing artifacts")
+    if local and (app_dir.exists() or (out / "build-info.json").exists()):
+        parser.error("local qualification requires a fresh output directory")
     if app_dir.exists() and not args.dry_run:
         shutil.rmtree(app_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -245,6 +282,11 @@ def main(argv: list[str] | None = None) -> int:
 
     work_root = Path(tempfile.mkdtemp(prefix="lv24-seo-sidecar-"))
     try:
+        if local:
+            staged = work_root / args.engine_wheel.name
+            shutil.copyfile(args.engine_wheel, staged)
+            _validate_wheel(staged, args.wheel_sha256, engine_version)
+            engine_spec = f"lv24-seo[secrets] @ {staged.as_uri()}"
         entry = work_root / "sidecar_entry.py"
         entry.write_text(
             "from lv24_seo.cli.main import app\n\nif __name__ == '__main__':\n    app()\n",
@@ -337,6 +379,9 @@ def main(argv: list[str] | None = None) -> int:
                 "sha256": _sha256(exe),
                 "size": exe.stat().st_size,
             }
+            if local:
+                info["engineWheelSha256"] = args.wheel_sha256.lower()
+                info["qualificationOnly"] = True
             (out / "build-info.json").write_text(
                 json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )

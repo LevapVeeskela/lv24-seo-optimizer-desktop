@@ -70,6 +70,12 @@ jobs:
       - name: Install pinned Python
         run: uv python install 3.12
 
+      - name: Test local wheel validation
+        run: uv run --no-project --python 3.12 python scripts/test-build-sidecar.py
+
+      - name: Test sidecar input validation
+        run: uv run --no-project --python 3.12 python scripts/test-build-sidecar.py
+
       - name: Check contract drift
         run: node scripts/check-contracts.mjs
 
