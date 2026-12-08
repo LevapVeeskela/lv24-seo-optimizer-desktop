@@ -1,3 +1,4 @@
+import { autorun, configure } from "mobx";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -242,6 +243,25 @@ describe("IndexingAutomationCard", () => {
     expect(html).toContain("history_limit");
     expect(html).toContain("no_per_url_index_count");
     expect(html).toContain("gsc_indexed_count_deprecated");
+  });
+
+  it("publishes a coherent refresh under strict MobX actions", async () => {
+    const store = new IndexingStatusStore();
+    const seen: string[] = [];
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    configure({ enforceActions: "always" });
+    const dispose = autorun(() => {
+      seen.push(`${store.state}:${store.status !== null}:${store.history !== null}:${store.schedule !== null}`);
+    });
+    try {
+      expect(await store.load(CONFIG, "windows")).toBe(true);
+      expect(seen).toEqual(["idle:false:false:false", "loading:false:false:false", "ready:true:true:true"]);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+      configure({ enforceActions: "observed" });
+      warn.mockRestore();
+    }
   });
 
   it("shows Scheduled for installed and the state otherwise", async () => {
