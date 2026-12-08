@@ -73,9 +73,6 @@ jobs:
       - name: Test local wheel validation
         run: uv run --no-project --python 3.12 python scripts/test-build-sidecar.py
 
-      - name: Test sidecar input validation
-        run: uv run --no-project --python 3.12 python scripts/test-build-sidecar.py
-
       - name: Check contract drift
         run: node scripts/check-contracts.mjs
 
