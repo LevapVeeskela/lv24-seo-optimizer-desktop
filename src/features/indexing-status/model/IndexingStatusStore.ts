@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, runInAction } from "mobx";
 import { defaultScheduleTarget } from "@/entities/integrations";
 import { toAppError, type AppError } from "@/shared/lib/errors";
 import {
@@ -161,54 +161,56 @@ export class IndexingStatusStore {
       return false;
     }
 
-    const warnings = unique([
-      ...statusResult.warnings,
-      ...historyResult.warnings,
-      ...scheduleResult.warnings,
-    ]);
+    return runInAction(() => {
+      const warnings = unique([
+        ...statusResult.warnings,
+        ...historyResult.warnings,
+        ...scheduleResult.warnings,
+      ]);
 
-    if (!statusResult.ok) {
-      this.status = null;
-      this.history = null;
-      this.schedule = null;
+      if (!statusResult.ok) {
+        this.status = null;
+        this.history = null;
+        this.schedule = null;
+        this.warnings = warnings;
+        this.engineOutdated = isUnknownEngineError(statusResult.error.code);
+        this.error = toAppError(statusResult.error, "CLI_FAILED");
+        this.state = "error";
+        return false;
+      }
+
+      this.status = normalizeIndexingStatus(
+        statusResult.data,
+        statusResult.meta,
+      );
       this.warnings = warnings;
-      this.engineOutdated = isUnknownEngineError(statusResult.error.code);
-      this.error = toAppError(statusResult.error, "CLI_FAILED");
-      this.state = "error";
-      return false;
-    }
 
-    this.status = normalizeIndexingStatus(
-      statusResult.data,
-      statusResult.meta,
-    );
-    this.warnings = warnings;
+      if (historyResult.ok) {
+        this.history = normalizeIndexingHistory(
+          historyResult.data,
+          historyResult.meta,
+        );
+        this.historyError = null;
+      } else {
+        this.history = null;
+        this.historyError = toAppError(historyResult.error, "CLI_FAILED");
+      }
 
-    if (historyResult.ok) {
-      this.history = normalizeIndexingHistory(
-        historyResult.data,
-        historyResult.meta,
-      );
-      this.historyError = null;
-    } else {
-      this.history = null;
-      this.historyError = toAppError(historyResult.error, "CLI_FAILED");
-    }
+      if (scheduleResult.ok) {
+        this.schedule = normalizeScheduleStatus(
+          scheduleResult.data,
+          scheduleResult.meta,
+        );
+        this.scheduleError = null;
+      } else {
+        this.schedule = null;
+        this.scheduleError = toAppError(scheduleResult.error, "CLI_FAILED");
+      }
 
-    if (scheduleResult.ok) {
-      this.schedule = normalizeScheduleStatus(
-        scheduleResult.data,
-        scheduleResult.meta,
-      );
-      this.scheduleError = null;
-    } else {
-      this.schedule = null;
-      this.scheduleError = toAppError(scheduleResult.error, "CLI_FAILED");
-    }
-
-    this.error = null;
-    this.state = "ready";
-    return true;
+      this.error = null;
+      this.state = "ready";
+      return true;
+    });
   }
 
   /** Drop everything that belongs to the previous workspace. */

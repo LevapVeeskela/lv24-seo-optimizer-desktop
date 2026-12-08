@@ -1,6 +1,6 @@
 import { shellStatus } from "@/shared/cli";
 import { toAppError, type AppError } from "@/shared/lib/errors";
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, runInAction } from "mobx";
 import {
   desktopVersion,
   engineReady,
@@ -48,15 +48,19 @@ export class EngineStore {
       if (generation !== this.generation) {
         return;
       }
-      this.status = status;
-      this.state = engineReady(status) ? "ready" : "offline";
+      runInAction(() => {
+        this.status = status;
+        this.state = engineReady(status) ? "ready" : "offline";
+      });
     } catch (error) {
       if (generation !== this.generation) {
         return;
       }
-      this.status = null;
-      this.state = "offline";
-      this.error = toAppError(error, "SHELL_UNAVAILABLE");
+      runInAction(() => {
+        this.status = null;
+        this.state = "offline";
+        this.error = toAppError(error, "SHELL_UNAVAILABLE");
+      });
     }
   }
 }
