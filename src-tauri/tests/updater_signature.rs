@@ -12,6 +12,10 @@ const UNVERSIONED_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZ
 const UNVERSIONED_SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIG1pbmlzaWduIHNlY3JldCBrZXkKUlVRZjZMUkNHQTlpNTU5cjNnN1YxcU55SkRBcEdpcDhNZnFjYWRJZ1Q5Q3VoVjNFTWhIb04xbUdUa1VpZEYvejdTcmxRZ1hkeThvZmpiN2JOSkp5bERPb2NyQ284S0x6WndvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNjMzNzAwODM1CWZpbGU6dGVzdAlwcmVoYXNoZWQKd0xNRGp5OUZMQXV4WjNxNE5sRXZrZ3R5aHJyMGd0VHU2S0M0S0JKZElUYmJPZUFpMXpCSVlvMHY0aVRndDhqSnBJaWRSSm5wOTRBQlFrSkFnQW9vQlE9PQ==";
 
 fn updater(key: &str) -> Updater {
+    updater_at(key, std::path::Path::new("runtime-path/app"))
+}
+
+fn updater_at(key: &str, path: &std::path::Path) -> Updater {
     let source: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
     let mut config = source["plugins"]["updater"].clone();
     assert_eq!(config["requireSignedVersion"], true);
@@ -32,7 +36,7 @@ fn updater(key: &str) -> Updater {
         .build(context)
         .unwrap();
     app.updater_builder()
-        .executable_path("runtime-path/app")
+        .executable_path(path)
         .no_proxy()
         .configure_client(|_| panic!("offline signature test must not make network requests"))
         .build()
@@ -90,4 +94,49 @@ fn signed_version_is_required_and_cannot_be_substituted() {
 
 fn super_updater_unversioned() -> Updater {
     updater(UNVERSIONED_KEY)
+}
+
+// Generated with Tauri CLI 2.13.0 and an ephemeral test-only signing key.
+// Only public key and signatures are retained; payloads are synthetic bytes,
+// never executed. This exercises the real AppImage replacement branch.
+#[cfg(target_os = "linux")]
+#[test]
+fn signed_appimage_replacement_preserves_mode_and_rejects_bad_updates() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    const KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc4NTU0RUE1MTIwRTRDM0YKUldRL1RBNFNwVTVWZUVjQ1ZJajF4VDYwaGVEMnp0eE5Xdm1XSE1VSlg3UXRrWVA3MmxEQ0ZHN0wK";
+    const ELF_SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRL1RBNFNwVTVWZURqTHdzOXJOckFyZ3pRbjhXOGo5UjdFR0t1akwvMHJyWWg1MWxrcGFWZ0lKQ0Y2ZHJLc25YYUhjYkx6aUZjUWJLOVRPd1FKMm9ldFIzUUVFRUpCaHdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODUzNTQ5CWZpbGU6RUxGX1NJR05BVFVSRQl2ZXJzaW9uOjIuMC4wCm5mUG1GTzVQR0FoNldHMGFFMElyQjNhWkdza2VXSjMxcVBhS1dlWVBTNTJsa3ZFYjgwTTc0MnhVOThlOFNLY204ZkllUWp1QUhqVXhmR0RPTVg0aENnPT0K";
+    const INVALID_SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRL1RBNFNwVTVWZUl1V1dyemQ1WVBsbTI3VGF0MHI3T2VtOGFoTnRjeDAwQzNwalkvaTFtWHk4ckZZaFNRY0wxSk05MXN3d2NpUms3WjZvVnRoMjJCeElGZ3dGK3AzYWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODUzNTQ5CWZpbGU6SU5WQUxJRF9TSUdOQVRVUkUJdmVyc2lvbjoyLjAuMQpGUUZ6MG04Y3RPZFJQVnIrQ1JNOWRHKzIvanVyZW1nbE5WdVNwVitpWVhRQ0tEZE0zRVFhTW1FVFIrZnBMYUdFeWRvUVk2Ni9YdXRrT1RxMy9FVXRCUT09Cg==";
+    const NEW: &[u8] = b"\x7fELFsynthetic updater test only; never execute this deliberately non-runnable fixture\n";
+    const INVALID: &[u8] = b"not an executable payload\n";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.AppImage");
+    let old = b"\x7fELFold synthetic payload\n";
+    fs::write(&path, old).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o750)).unwrap();
+    let updater = updater_at(KEY, &path);
+    let valid = updater
+        .restore_update(manifest("2.0.0", ELF_SIGNATURE))
+        .unwrap()
+        .unwrap();
+    let invalid = updater
+        .restore_update(manifest("2.0.1", INVALID_SIGNATURE))
+        .unwrap()
+        .unwrap();
+    // Even correctly signed bytes in a wrong format must leave the old file alone.
+    invalid.verify(INVALID).unwrap();
+    assert!(matches!(
+        invalid.install(INVALID),
+        Err(Error::InvalidUpdaterFormat)
+    ));
+    assert_eq!(fs::read(&path).unwrap(), old);
+    assert!(valid.install(b"tampered").is_err());
+    assert_eq!(fs::read(&path).unwrap(), old);
+    valid.install(NEW).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), NEW);
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o750
+    );
+    assert!(invalid.install(INVALID).is_err());
+    assert_eq!(fs::read(&path).unwrap(), NEW);
 }
