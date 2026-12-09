@@ -713,3 +713,19 @@ Updater manifest: https://github.com/LevapVeeskela/lv24-seo-optimizer-desktop/re
 - No Windows arm64 or Linux arm64 build.
 - Unsigned OS packages.
 ```
+
+## Disposable Windows installer lifecycle
+
+The independent `Windows installer lifecycle` workflow is manual-dispatchable
+and runs on pull requests changing its script or workflow. It builds the
+currently pinned engine and unsigned NSIS candidate on a standard disposable
+Windows runner, verifies the fixed published 0.9.9 baseline hash, installs it,
+upgrades to the candidate, manually rolls back, re-upgrades and uninstalls.
+It checks registry versions, engine versions, the full engine file inventory
+and preservation of a synthetic app-data marker. Partial or complete evidence
+is retained as an artifact. No publication or production signing key is used.
+The script refuses execution outside GitHub-hosted Windows Actions or when an
+existing installation/workspace is present. This is installer lifecycle, not
+a signed updater download/install or a SQLite downgrade guarantee. Re-run
+after coordinating the actual engine pin; candidate-only wheels are not used
+by this workflow.
