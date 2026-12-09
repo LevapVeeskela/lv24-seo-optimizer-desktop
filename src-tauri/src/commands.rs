@@ -464,7 +464,28 @@ struct UpdateGate {
     inner: Mutex<UpdateGateState>,
 }
 
+/// Releases the gate on every exit path, including a failed preparation or
+/// a dropped async command. Success is recorded only after install returns.
+struct UpdateAttempt<'a> {
+    gate: &'a UpdateGate,
+    installed: bool,
+}
+
+impl Drop for UpdateAttempt<'_> {
+    fn drop(&mut self) {
+        self.gate.finish(self.installed);
+    }
+}
+
 impl UpdateGate {
+    fn begin_attempt(&self) -> AppResult<UpdateAttempt<'_>> {
+        self.begin()?;
+        Ok(UpdateAttempt {
+            gate: self,
+            installed: false,
+        })
+    }
+
     fn lock(&self) -> MutexGuard<'_, UpdateGateState> {
         self.inner
             .lock()
@@ -683,12 +704,12 @@ pub async fn update_install(
             "expectedVersion is empty",
         ));
     }
-    state.update.begin()?;
+    let mut attempt = state.update.begin_attempt()?;
     // Defense in depth: the webview calls `prepare_update` first, but the
     // installer must never replace a file a tracked sidecar still locks.
     cli::stop_tracked_children(cli::ENGINE_STOP_WAIT).await?;
     let outcome = install_update(&app, &state.update, &expected).await;
-    state.update.finish(outcome.is_ok());
+    attempt.installed = outcome.is_ok();
     outcome
 }
 
@@ -2872,6 +2893,36 @@ mod tests {
         // After the installer started, the click cannot cancel anything.
         assert!(!gate.cancel());
         gate.finish(true);
+        assert!(!gate.cancel());
+    }
+
+    #[test]
+    fn update_attempt_releases_gate_on_early_error_or_drop() {
+        let gate = UpdateGate::default();
+        {
+            let _attempt = gate.begin_attempt().unwrap();
+            assert!(gate.begin_attempt().is_err());
+            assert!(gate.cancel());
+        }
+        assert!(!gate.is_cancelled());
+        assert_eq!(gate.lock().phase, UpdatePhase::Idle);
+        {
+            let _attempt = gate.begin_attempt().unwrap();
+            assert!(gate.start_install());
+        }
+        assert_eq!(gate.lock().phase, UpdatePhase::Idle);
+        assert!(gate.begin_attempt().is_ok());
+    }
+
+    #[test]
+    fn successful_update_attempt_records_done() {
+        let gate = UpdateGate::default();
+        {
+            let mut attempt = gate.begin_attempt().unwrap();
+            assert!(gate.start_install());
+            attempt.installed = true;
+        }
+        assert_eq!(gate.lock().phase, UpdatePhase::Done);
         assert!(!gate.cancel());
     }
 
