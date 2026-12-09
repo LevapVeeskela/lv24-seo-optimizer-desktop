@@ -110,11 +110,63 @@ Assert-Installation '0.9.9' '0.15.3'
 Assert-EngineInventory $baselineInventory
 Assert-Marker
 Mark 'manual_rollback'
-Run-Nsis $candidatePath "/S /NS /UPDATE /D=$install"
-Assert-Installation $ExpectedVersion $ExpectedEngine $ExpectedEngineSha256
-Assert-EngineInventory $expectedInventory
-Assert-Marker
-Mark 'reupgrade'
+function Run-SignedUpgrade {
+    $payloadRoot = Join-Path $root 'signed-update'
+    New-Item -ItemType Directory -Path $payloadRoot | Out-Null
+    $payload = Join-Path $payloadRoot 'payload.exe'
+    Copy-Item -LiteralPath $candidatePath -Destination $payload
+    $key = Join-Path $payloadRoot 'test.key'
+    $public = "$key.pub"
+    # Never use the production signing key, including inherited CI variables.
+    Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY,Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
+    try {
+        node node_modules/@tauri-apps/cli/tauri.js signer generate --ci --password "" --write-keys $key *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'Ephemeral signer generation failed.' }
+        node node_modules/@tauri-apps/cli/tauri.js signer sign --private-key-path $key --password "" --app-version $ExpectedVersion $payload *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'Ephemeral installer signing failed.' }
+    } finally {
+        if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Force }
+    }
+    $python = (uv python find 3.12 | Select-Object -Last 1).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 unavailable.' }
+    $psi = [Diagnostics.ProcessStartInfo]::new($python)
+    $psi.UseShellExecute = $false
+    foreach ($arg in @('-u', (Join-Path $env:GITHUB_WORKSPACE 'scripts/test-signed-updater-server.py'), '--root', $payloadRoot, '--version', $ExpectedVersion)) {
+        $psi.ArgumentList.Add($arg)
+    }
+    $server = [Diagnostics.Process]::Start($psi)
+    try {
+        $portFile = Join-Path $payloadRoot 'port.txt'
+        for ($i=0; $i -lt 50 -and -not (Test-Path -LiteralPath $portFile); $i++) {
+            if ($server.HasExited) { throw 'Loopback server exited.' }
+            Start-Sleep -Milliseconds 200
+        }
+        $port = [int](Get-Content -LiteralPath $portFile -Raw)
+        $env:LV24_QA_MANIFEST = "http://127.0.0.1:$port/manifest.json"
+        $env:LV24_QA_PUBLIC_KEY = $public
+        $env:LV24_QA_INSTALLED_EXE = Join-Path $install 'lv24-seo-desktop.exe'
+        cargo test --locked --release --manifest-path src-tauri/Cargo.toml --test updater_lifecycle -- --ignored --exact disposable_signed_nsis_update --nocapture
+        if ($LASTEXITCODE -ne 0) { throw 'Signed updater check/download/install failed.' }
+        # The updater exits after ShellExecute; independently verify the OS result.
+        $deadline = [DateTime]::UtcNow.AddMinutes(4)
+        do {
+            $entry = Get-ItemProperty -LiteralPath $reg -ErrorAction SilentlyContinue
+            if ($entry.DisplayVersion -eq $ExpectedVersion) { break }
+            Start-Sleep -Seconds 1
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if ($entry.DisplayVersion -ne $ExpectedVersion) { throw 'Signed installer did not complete.' }
+        Assert-Installation $ExpectedVersion $ExpectedEngine $ExpectedEngineSha256
+        Assert-EngineInventory $expectedInventory
+        Assert-Marker
+        Mark 'signed_check_download_install'
+    } finally {
+        if (-not $server.HasExited) { $server.Kill($true); $server.WaitForExit() }
+        $server.Dispose()
+        Remove-Item Env:LV24_QA_MANIFEST,Env:LV24_QA_PUBLIC_KEY,Env:LV24_QA_INSTALLED_EXE -ErrorAction SilentlyContinue
+    }
+}
+
+Run-SignedUpgrade
 # Execute a copied uninstaller with NSIS _?= to wait for the real uninstall.
 $uninstaller = Join-Path $root 'uninstall-copy.exe'
 Copy-Item -LiteralPath (Join-Path $install 'uninstall.exe') -Destination $uninstaller

@@ -739,3 +739,16 @@ rollback: if installation fails after cleanup, manually reinstall a known-good
 installer. Manual rollback explicitly uninstalls the candidate before running
 the older installer; always back up workspace data and verify schema
 compatibility separately. The lifecycle workflow must confirm the fix.
+
+### Signed installer lifecycle extension
+
+After the verified manual rollback, the disposable runner generates a throwaway
+minisign key, signs the actual candidate installer with its signed version, and
+serves a manifest plus that installer on an ephemeral loopback port. An ignored
+Rust harness (explicitly invoked only on GitHub-hosted Windows CI) uses the real
+Tauri updater check, download, signature verification and OS installation APIs,
+with a test-only trust root and the installed baseline path. Independent registry,
+engine digest, full inventory and marker checks prove completion after the
+updater exits. No production trust root or HTTPS endpoint changes; no production
+keys, public release, or UI-driven IPC click. The test deliberately suppresses
+automatic restart; native GUI and signed updater launch/restart are distinct gates.
