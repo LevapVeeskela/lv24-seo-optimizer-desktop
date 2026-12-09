@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -70,14 +70,41 @@ if (!engineDir) fail("sidecar not found; run `python scripts/build-sidecar.py` f
 const engineExe = join(engineDir, "lv24-seo.exe");
 if (!existsSync(engineExe)) fail(`sidecar executable not found: ${engineExe}`);
 
+const buildInfo = resolve(root, valueAfter("--build-info", join(dirname(engineDir), "build-info.json")));
+const qualification = has("--qualification-only");
+let info;
+try {
+  info = JSON.parse(readFileSync(buildInfo, "utf8"));
+} catch {
+  fail("missing or invalid engine build-info.json");
+}
+if (qualification !== (info.qualificationOnly === true)) {
+  fail("qualification-only sidecars require explicit --qualification-only; release packaging refuses them");
+}
+function outsideRepo(path) {
+  const rel = relative(root, path);
+  return isAbsolute(rel) || rel.startsWith("../") || rel.startsWith("..\\");
+}
+if (qualification && (!has("--stage-root") || !has("--output") ||
+    !outsideRepo(stageRoot) || !outsideRepo(zipPath) || has("--skip-probe"))) {
+  fail("qualification requires explicit external staging/output and a real version probe");
+}
+if (!has("--skip-probe")) {
+  const pin = JSON.parse(readFileSync(join(root, "scripts", "cli-checksums.json"), "utf8"));
+  if (info.engine !== "lv24-seo" || info.target !== target ||
+      info.size !== statSync(engineExe).size ||
+      info.sha256 !== createHash("sha256").update(readFileSync(engineExe)).digest("hex") ||
+      (!qualification && info.version !== pin.version)) {
+    fail("sidecar build-info identity, size, digest or pinned version mismatch");
+  }
+}
+
 rmSync(stageDir, { recursive: true, force: true });
 mkdirSync(stageDir, { recursive: true });
 cpSync(exe, join(stageDir, "lv24-seo-desktop.exe"));
 cpSync(engineDir, join(stageDir, "lv24-seo"), { recursive: true });
 cpSync(join(root, "LICENSE"), join(stageDir, "LICENSE"));
-
-const buildInfo = resolve(root, valueAfter("--build-info", join("src-tauri", "engine", "build-info.json")));
-if (existsSync(buildInfo)) cpSync(buildInfo, join(stageDir, "engine-build-info.json"));
+cpSync(buildInfo, join(stageDir, "engine-build-info.json"));
 
 writeFileSync(
   join(stageDir, "README.txt"),
@@ -87,6 +114,7 @@ writeFileSync(
     "Portable build. Extract the whole folder and run lv24-seo-desktop.exe.",
     "The bundled lv24-seo engine is in the lv24-seo subfolder; keep it next to the app.",
     "",
+    ...(qualification ? ["QUALIFICATION ONLY - not for release or distribution.", ""] : []),
     "This build is unsigned. Windows SmartScreen or antivirus software may warn.",
     "Verify the SHA-256 checksum published with the release before running.",
     "",
@@ -123,7 +151,9 @@ if (has("--skip-probe")) {
   }
   const line = (probe.stdout || "").trim().split(/\r?\n/).filter(Boolean).pop();
   const payload = line ? JSON.parse(line) : null;
-  if (payload?.ok !== true) fail("sidecar version check did not return ok=true");
+  if (payload?.ok !== true || payload.data?.name !== "lv24-seo" || payload.data?.version !== info.version) {
+    fail("sidecar version check did not match build-info");
+  }
   console.log(`sidecar: lv24-seo ${payload.data.version}`);
 }
 

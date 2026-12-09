@@ -140,6 +140,18 @@ function findExecutable() {
 }
 
 const executable = findExecutable();
+// A local wheel build is evidence, not a production pin candidate.
+for (const path of [join(root, "build-info.json"), join(dirname(dirname(executable)), "build-info.json")]) {
+  if (existsSync(path)) {
+    try {
+      if (JSON.parse(readFileSync(path, "utf8")).qualificationOnly === true) {
+        usage("qualification-only sidecar cannot be verified against or written into a release pin", 1);
+      }
+    } catch (error) {
+      usage(`invalid build-info: ${error.message}`, 1);
+    }
+  }
+}
 const errors = [];
 const warnings = [];
 let size = null;
