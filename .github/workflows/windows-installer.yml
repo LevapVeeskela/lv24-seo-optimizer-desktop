@@ -9,6 +9,8 @@ on:
       - 'scripts/test-windows-installer.ps1'
       - 'src-tauri/windows/installer-hooks.nsh'
       - 'src-tauri/tauri.conf.json'
+      - 'src-tauri/tests/updater_lifecycle.rs'
+      - 'scripts/test-signed-updater-server.py'
 
 permissions:
   contents: read
