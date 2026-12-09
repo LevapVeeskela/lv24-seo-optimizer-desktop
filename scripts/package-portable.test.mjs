@@ -112,6 +112,46 @@ describe("package-portable", () => {
     expect(result.stderr).toContain("sidecar executable not found");
   });
 
+  it("rejects qualification-only sidecar before staging or release pinning", () => {
+    const fixture = portableFixture();
+    writeText(fixture.root, "engine/build-info.json", JSON.stringify({
+      engine: "lv24-seo", version: "0.18.0", qualificationOnly: true,
+    }));
+    const result = runScript("package-portable.mjs", packageArgs(fixture, ["--skip-zip"]));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("qualification-only");
+    expect(existsSync(fixture.stageRoot)).toBe(false);
+    const original = readFileSync(new URL("./cli-checksums.json", import.meta.url), "utf8");
+    const manifest = writeText(fixture.root, "temporary-pin.json", original);
+    const pin = runScript("verify-sidecar.mjs", [
+      "--target", TARGET, "--root", join(fixture.root, "engine"), "--manifest", manifest,
+      "--write", "--no-exec",
+    ]);
+    expect(pin.status).toBe(1);
+    expect(pin.stderr).toContain("qualification-only");
+    expect(readFileSync(manifest, "utf8")).toBe(original);
+  });
+
+  it("requires a real probe even with explicit qualification mode", () => {
+    const fixture = portableFixture();
+    writeText(fixture.root, "engine/build-info.json", JSON.stringify({
+      engine: "lv24-seo", version: "0.18.0", qualificationOnly: true,
+    }));
+    const result = runScript("package-portable.mjs", packageArgs(fixture, ["--qualification-only", "--skip-zip"]));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("real version probe");
+    expect(existsSync(fixture.stageRoot)).toBe(false);
+  });
+
+  it("rejects invalid build metadata before staging", () => {
+    const fixture = portableFixture();
+    writeText(fixture.root, "engine/build-info.json", "{");
+    const result = runScript("package-portable.mjs", packageArgs(fixture, ["--skip-zip"]));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("invalid engine build-info");
+    expect(existsSync(fixture.stageRoot)).toBe(false);
+  });
+
   it.skipIf(!archiveToolAvailable())(
     "writes the portable ZIP and a matching .sha256 sidecar",
     () => {
