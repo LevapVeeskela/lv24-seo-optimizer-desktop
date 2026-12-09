@@ -729,3 +729,13 @@ existing installation/workspace is present. This is installer lifecycle, not
 a signed updater download/install or a SQLite downgrade guarantee. Re-run
 after coordinating the actual engine pin; candidate-only wheels are not used
 by this workflow.
+
+The first lifecycle run found an inventory mismatch after /UPDATE. Tauri
+overlays resources in this mode rather than uninstalling the old version.
+The installer hook attempts cleanup using only the verified registered previous
+uninstaller path and /UPDATE, never recursive deletion; it rejects redirected
+paths and refuses to overlay a remaining engine tree. This is not transactional
+rollback: if installation fails after cleanup, manually reinstall a known-good
+installer. Manual rollback explicitly uninstalls the candidate before running
+the older installer; always back up workspace data and verify schema
+compatibility separately. The lifecycle workflow must confirm the fix.

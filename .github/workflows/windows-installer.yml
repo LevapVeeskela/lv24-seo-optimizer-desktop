@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/windows-installer.yml'
       - 'scripts/test-windows-installer.ps1'
+      - 'src-tauri/windows/installer-hooks.nsh'
+      - 'src-tauri/tauri.conf.json'
 
 permissions:
   contents: read

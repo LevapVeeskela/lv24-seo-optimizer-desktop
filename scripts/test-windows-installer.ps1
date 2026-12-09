@@ -40,8 +40,14 @@ function Get-EngineInventory([string]$Directory) {
 $expectedInventory = Get-EngineInventory $ExpectedEngineRoot
 $installedEngineRoot = Join-Path $install 'engine\lv24-seo'
 function Assert-EngineInventory([string]$Expected) {
-    if ((Get-EngineInventory $installedEngineRoot) -cne $Expected) {
-        throw 'Installed engine resource inventory differs from the expected build.'
+    $expectedMap = $Expected | ConvertFrom-Json -AsHashtable
+    $actualMap = (Get-EngineInventory $installedEngineRoot) | ConvertFrom-Json -AsHashtable
+    $missing = @($expectedMap.Keys | Where-Object { -not $actualMap.Contains($_) })
+    $extra = @($actualMap.Keys | Where-Object { -not $expectedMap.Contains($_) })
+    $changed = @($expectedMap.Keys | Where-Object { $actualMap.Contains($_) -and $actualMap[$_] -cne $expectedMap[$_] })
+    if ($missing.Count + $extra.Count + $changed.Count -gt 0) {
+        [ordered]@{ missing=$missing; extra=$extra; changed=$changed } | ConvertTo-Json -Depth 4 | Write-Output
+        throw "Installed engine inventory mismatch: missing=$($missing.Count), extra=$($extra.Count), changed=$($changed.Count)"
     }
 }
 function Run-Nsis([string]$File, [string]$Arguments) {
@@ -92,7 +98,13 @@ Assert-Installation $ExpectedVersion $ExpectedEngine $ExpectedEngineSha256
 Assert-EngineInventory $expectedInventory
 Assert-Marker
 Mark 'upgrade'
-# Manual installer rollback, not automatic updater downgrade.
+# Manual rollback explicitly uninstalls the candidate, preserving app data.
+# An already-published old installer cannot contain the new cleanup hook.
+$rollbackUninstaller = Join-Path $root 'rollback-uninstall-copy.exe'
+Copy-Item -LiteralPath (Join-Path $install 'uninstall.exe') -Destination $rollbackUninstaller
+Run-Nsis $rollbackUninstaller "/S /UPDATE _?=$install"
+if (Test-Path -LiteralPath $installedEngineRoot) { throw 'Candidate engine remains before rollback.' }
+Assert-Marker
 Run-Nsis $old "/S /NS /D=$install"
 Assert-Installation '0.9.9' '0.15.3'
 Assert-EngineInventory $baselineInventory
