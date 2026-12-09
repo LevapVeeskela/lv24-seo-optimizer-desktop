@@ -150,8 +150,15 @@ def _smoke(exe: Path, expected_version: str, env: dict[str, str], dry_run: bool)
         payload = json.loads(lines[-1])
     except json.JSONDecodeError as exc:
         raise SystemExit(f"sidecar version smoke test is not JSON: {exc}") from exc
-    version = payload.get("data", {}).get("version") if isinstance(payload, dict) else None
-    if payload.get("ok") is not True or version != expected_version:
+    data = payload.get("data") if isinstance(payload, dict) else None
+    version = data.get("version") if isinstance(data, dict) else None
+    if (
+        not isinstance(payload, dict)
+        or payload.get("ok") is not True
+        or not isinstance(data, dict)
+        or data.get("name") != DEFAULT_NAME
+        or version != expected_version
+    ):
         raise SystemExit(
             f"sidecar version smoke test failed: expected {expected_version!r}, got {version!r}"
         )
@@ -195,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--python", default=None, help="Python version for uv (default: pin)")
     parser.add_argument("--pyinstaller", default=None, help="PyInstaller version (default: pin)")
     parser.add_argument("--uv", default="uv", help="uv executable")
-    parser.add_argument("--name", default=DEFAULT_NAME, help="sidecar executable name")
+    parser.add_argument("--name", default=DEFAULT_NAME, choices=[DEFAULT_NAME], help="fixed desktop sidecar executable name")
     parser.add_argument("--no-clean", action="store_true", help="keep PyInstaller cache")
     parser.add_argument("--skip-smoke", action="store_true", help="skip version smoke test")
     parser.add_argument("--keep-work", action="store_true", help="keep the PyInstaller work directory")
@@ -255,15 +262,29 @@ def main(argv: list[str] | None = None) -> int:
     if local and (out == ROOT or ROOT in out.parents or out in ROOT.parents):
         parser.error("local wheel output must be outside the repository and its ancestors")
     app_dir = out / args.name
-    if app_dir.parent != out:
-        raise SystemExit("refusing to write outside the output directory")
+    if (
+        app_dir.parent != out
+        or app_dir.is_symlink()
+        or getattr(app_dir, "is_junction", lambda: False)()
+        or app_dir.resolve().parent != out
+    ):
+        raise SystemExit("refusing redirected or out-of-directory sidecar output")
     if local and out.exists() and any(out.iterdir()):
         parser.error("local wheel output must be empty to avoid replacing existing artifacts")
     if local and (app_dir.exists() or (out / "build-info.json").exists()):
         parser.error("local qualification requires a fresh output directory")
-    if app_dir.exists() and not args.dry_run:
-        shutil.rmtree(app_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    if not args.dry_run:
+        if app_dir.exists():
+            if not app_dir.is_dir():
+                raise SystemExit("existing sidecar output is not a directory")
+            # Refuse to recursively delete an unrelated nonempty directory.
+            if any(app_dir.iterdir()) and not (
+                (app_dir / _exe_name(DEFAULT_NAME)).is_file()
+                and (app_dir / "_internal").is_dir()
+            ):
+                raise SystemExit("existing output is not a recognized sidecar; choose a fresh directory")
+            shutil.rmtree(app_dir)
+        out.mkdir(parents=True, exist_ok=True)
 
     env = {
         **os.environ,
@@ -387,10 +408,16 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(f"built {exe}")
             print(f"wrote {out / 'build-info.json'}")
-            print(
-                "next: node scripts/verify-sidecar.mjs "
-                f"--root {out} --target {target} --engine-version {engine_version}"
-            )
+            if local:
+                print(
+                    "qualification only: verify the executable digest against build-info.json; "
+                    "do not write or verify a release pin from this output"
+                )
+            else:
+                print(
+                    "next: node scripts/verify-sidecar.mjs "
+                    f"--root {out} --target {target} --engine-version {engine_version}"
+                )
         else:
             print("dry run: no sidecar was built")
     finally:
