@@ -1,0 +1,34 @@
+import {renderToStaticMarkup} from "react-dom/server";
+import {describe,expect,it} from "vitest";
+import {StoreProvider} from "@/app/providers/StoreProvider";
+import type {RootStore} from "@/app/model/RootStore";
+import {I18nProvider} from "@/shared/i18n";
+import {parseActionCatalogue} from "../model/actionCatalogue";
+import fixture from "../model/consilium-agree.fixture.json";
+import {LocalConsiliumPanel} from "./LocalConsiliumPanel";
+
+const capabilities=["report.agent_consensus.v1","report.agent_typed_context.v1","report.agent_snapshot_bound.v1"];
+const request={previousRun:1,currentRun:2,url:"https://example.com/a",graphDepth:1};
+async function render(features:string[],offline=false){
+  const catalogue=await parseActionCatalogue(fixture.catalogue.data,fixture.graph.data,fixture.graph.meta.truncated,request);
+  if(!catalogue)throw Error("actual CLI catalogue refused");
+  const workspace="C:\\ws\\seo.toml";
+  const engine={status:{configPath:workspace,engine:{found:true,compatible:true,version:"0.18.0",features}},loading:false,offline};
+  return renderToStaticMarkup(<I18nProvider locale="en" onLocaleChange={()=>{}}>
+    <StoreProvider store={{engine} as unknown as RootStore}>
+      <LocalConsiliumPanel catalogue={catalogue} request={request} workspace={workspace} locked={false} onBusy={()=>{}} onSelect={()=>{}}/>
+    </StoreProvider></I18nProvider>);
+}
+describe("local consilium capability gate",()=>{
+  it("requires all three capabilities and explicit model aliases",async()=>{
+    for(const missing of capabilities){
+      expect(await render(capabilities.filter(c=>c!==missing))).toContain("The selected engine does not declare snapshot-bound typed agent review");
+    }
+    const html=await render(capabilities);
+    expect(html).not.toContain("The selected engine does not declare snapshot-bound typed agent review");
+    expect(html).toContain("Planner model");
+    expect(html).toContain("Reviewer model");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Run local consilium/);
+    expect(await render(capabilities,true)).toContain("The selected engine does not declare snapshot-bound typed agent review");
+  });
+});

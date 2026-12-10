@@ -26,7 +26,7 @@ function canonical(value: unknown): string {
   throw new Error("unsupported graph value");
 }
 
-async function digest(value: unknown) {
+export async function digest(value: unknown) {
   const bytes = new TextEncoder().encode(canonical(value));
   const result = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(result), b => b.toString(16).padStart(2, "0")).join("");

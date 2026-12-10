@@ -1322,6 +1322,7 @@ pub async fn cli_run(
         CliCommandId::RobustAnomalies => Some("report.weekly_anomaly.v1"),
         CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
+        CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
         _ => None,
     };
     if let Some(feature) = feature {
@@ -1332,6 +1333,9 @@ pub async fn cli_run(
                     && (command != CliCommandId::RobustAnomalies
                         || args.anomaly_adaptive != Some(true)
                         || ids.iter().any(|id| id == "report.adaptive_anomaly.v1"))
+                    && (command != CliCommandId::AgentConsilium
+                        || (ids.iter().any(|id| id == "report.agent_typed_context.v1")
+                            && ids.iter().any(|id| id == "report.agent_consensus.v1")))
             })
         {
             return Err(AppError::new(
