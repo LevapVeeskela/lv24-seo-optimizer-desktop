@@ -108,6 +108,7 @@ export interface CliArgs {
   reviewerModel?: string;
   plannerProvider?: "local" | "openai" | "groq" | "mistral";
   reviewerProvider?: "local" | "openai" | "groq" | "mistral";
+  requireTopTier?: boolean;
   plannerPort?: number;
   reviewerPort?: number;
   expectedGraphSha256?: string;

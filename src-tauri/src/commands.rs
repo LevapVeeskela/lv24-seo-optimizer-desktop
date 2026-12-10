@@ -1428,7 +1428,9 @@ pub async fn cli_run(
                             && ((args.planner_provider.as_deref().unwrap_or("local") == "local"
                                 && args.reviewer_provider.as_deref().unwrap_or("local")
                                     == "local")
-                                || ids.iter().any(|id| id == "report.agent_cloud_adapters.v1"))))
+                                || ids.iter().any(|id| id == "report.agent_cloud_adapters.v1"))
+                            && (args.require_top_tier != Some(true)
+                                || ids.iter().any(|id| id == "report.agent_top_tier.v1"))))
             })
         {
             return Err(AppError::new(

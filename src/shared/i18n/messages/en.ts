@@ -1500,6 +1500,8 @@ export const en = {
   "diagnostics.consilium.reviewerProvider": "Reviewer provider",
   "diagnostics.consilium.cloudHint": "Cloud review sends bounded typed SEO evidence to selected providers and may incur costs. Native confirmation required. Configure provider API keys in the desktop process environment; never enter keys here.",
   "diagnostics.consilium.cloudRun": "Run cloud consilium (native confirmation)",
+  "diagnostics.consilium.topTier": "Strict review requires every highest-priority candidate to be selected unanimously. Missing coverage never triggers automatic action.",
+  "diagnostics.consilium.coverage": "Highest-priority coverage",
   "diagnostics.consilium.noExecution": "Consensus is not execution authorization. No cloud calls or writes.",
   "diagnostics.consilium.status": "Review status",
   "diagnostics.consilium.tokens": "Reported tokens",

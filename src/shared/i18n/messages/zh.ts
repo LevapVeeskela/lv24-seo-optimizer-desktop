@@ -1571,6 +1571,8 @@ export const zh: Messages = {
   "diagnostics.consilium.reviewerProvider": "审查模型提供商",
   "diagnostics.consilium.cloudHint": "云端审查会向所选提供商发送受限的类型化 SEO 证据，可能产生费用。需要原生确认。请在桌面进程环境中配置 API 密钥，不要在此处输入。",
   "diagnostics.consilium.cloudRun": "运行云端会审（原生确认）",
+  "diagnostics.consilium.topTier": "严格审查要求一致选择所有最高优先级候选项。覆盖不足不会触发自动操作。",
+  "diagnostics.consilium.coverage": "最高优先级覆盖率",
   "diagnostics.consilium.noExecution": "共识不代表执行授权。无云调用或写入。",
   "diagnostics.consilium.status": "审核状态",
   "diagnostics.consilium.tokens": "报告的令牌数",

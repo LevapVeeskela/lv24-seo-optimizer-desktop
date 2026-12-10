@@ -68,3 +68,28 @@ describe("actual CLI cloud and mixed consilium (mock transport only)",()=>{
     expect(validReviewAgents({...models,plannerProvider:"openai",reviewerProvider:"openai",reviewerModel:"planner",reviewerPort:1234})).toBe(false);
   });
 });
+
+import tierComplete from "./consilium-top-tier-complete.fixture.json";
+import tierMissing from "./consilium-top-tier-missing.fixture.json";
+import tierAbstain from "./consilium-top-tier-abstain.fixture.json";
+describe("strict top-tier coverage from actual CLI",()=>{
+  it("distinguishes complete, missing same-tier coverage and abstention",async()=>{
+    for(const [f,status,missing,gap] of [[tierComplete,"validated",0,0],[tierMissing,"priority_gap",1,1],[tierAbstain,"no_consensus",2,0]] as const){
+      const c=await parseActionCatalogue(f.catalogue.data,f.graph.data,f.graph.meta.truncated,request);
+      if(!c)throw Error("catalogue rejected");
+      const options={...models,requireTopTier:true};
+      const result=await parseConsilium(f.review.data,f.review.meta,c,options);
+      expect(result?.status).toBe(status);
+      expect(result?.coverage?.required.length).toBe(2);
+      expect(result?.coverage?.missing.length).toBe(missing);
+      expect(result?.gap.length).toBe(gap);
+      expect(await parseConsilium(f.review.data,f.review.meta,c,models)).toBeNull();
+      const d=f.review.data;
+      expect(await parseConsilium({...d,agent_review:{...d.agent_review,priority_coverage:{...d.agent_review.priority_coverage,missing_action_ids:["0".repeat(64)]}}},f.review.meta,c,options)).toBeNull();
+    }
+  });
+  it("rejects old-profile responses when strict coverage was requested",async()=>{
+    const c=await catalogue();
+    expect(await parseConsilium(agree.review.data,agree.review.meta,c,{...models,requireTopTier:true})).toBeNull();
+  });
+});

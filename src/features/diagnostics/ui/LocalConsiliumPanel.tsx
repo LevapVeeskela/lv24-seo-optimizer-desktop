@@ -26,17 +26,18 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
   const [plannerPort,setPlannerPort]=useState("1234");
   const [reviewerPort,setReviewerPort]=useState("1234");
   const [busy,setBusy]=useState(false);
-  const [result,setResult]=useState<{value:Envelope<unknown>;parsed:Awaited<ReturnType<typeof parseConsilium>>}|null>(null);
+  const [result,setResult]=useState<{value:Envelope<unknown>;parsed:Awaited<ReturnType<typeof parseConsilium>>;topTier:boolean}|null>(null);
   const supported=!engine.loading&&!engine.offline&&["report.agent_consensus.v1","report.agent_typed_context.v1","report.agent_snapshot_bound.v1"].every(f=>engineFeatureState(engine.status,f)==="supported");
   const cloudSupported=supported&&engineFeatureState(engine.status,"report.agent_cloud_adapters.v1")==="supported";
+  const topTier=supported&&engineFeatureState(engine.status,"report.agent_top_tier.v1")==="supported";
   const cloud=plannerProvider!=="local"||reviewerProvider!=="local";
-  const models={plannerModel,reviewerModel,plannerProvider,reviewerProvider,
+  const models={plannerModel,reviewerModel,plannerProvider,reviewerProvider,...(topTier?{requireTopTier:true}:{}),
     plannerPort:plannerProvider==="local"?Number(plannerPort):1234,reviewerPort:reviewerProvider==="local"?Number(reviewerPort):1234};
   const valid=validReviewAgents(models)&&(!cloud||cloudSupported)&&
     (plannerProvider!=="local"||/^[1-9][0-9]{0,4}$/.test(plannerPort))&&
     (reviewerProvider!=="local"||/^[1-9][0-9]{0,4}$/.test(reviewerPort));
   const enabled=supported&&!locked&&!busy&&valid&&catalogue.candidates.length>0&&catalogue.omitted===0&&engine.status?.configPath===workspace;
-  const visible=supported&&(!cloud||cloudSupported)&&engine.status?.configPath===workspace?result:null;
+  const visible=supported&&(!cloud||cloudSupported)&&engine.status?.configPath===workspace&&result?.topTier===topTier?result:null;
   async function run(){
     if(!enabled)return;
     setBusy(true);onBusy(true);setResult(null);
@@ -44,7 +45,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
       const value=await cliRun("agent_consilium",{configPath:workspace,args:{...request,...models,
         expectedGraphSha256:catalogue.graphSha,expectedCatalogueSha256:catalogue.catalogueSha}});
       const parsed=value.ok?await parseConsilium(value.data,value.meta,catalogue,models):null;
-      setResult({value,parsed});
+      setResult({value,parsed,topTier});
     }finally{setBusy(false);onBusy(false);}
   }
   return <section className="diagnostics-section">
@@ -78,6 +79,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
         onChange={e=>{setReviewerPort(e.target.value);setResult(null);}}/>
     </Field>}
     {cloud&&<Notice variant="info">{t("diagnostics.consilium.cloudHint")}</Notice>}
+    {topTier&&<Notice variant="info">{t("diagnostics.consilium.topTier")}</Notice>}
     <Button type="button" variant="secondary" disabled={!enabled} loading={busy} onClick={()=>void run()}>{t(cloud?"diagnostics.consilium.cloudRun":"diagnostics.consilium.run")}</Button>
     {visible&&!visible.value.ok&&<Notice variant="error">{visible.value.error.code}: {visible.value.error.message}</Notice>}
     {visible?.value.ok&&!visible.parsed&&<Notice variant="error">{t("diagnostics.plan.mismatch")}</Notice>}
@@ -86,6 +88,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
       {visible.value.meta.truncated!==false&&<Notice variant="info">{t("diagnostics.aeo.partial")}</Notice>}
       <p>{t("diagnostics.consilium.status")}: {visible.parsed.status}</p>
       <p>{t("diagnostics.consilium.tokens")}: {visible.parsed.total.total_tokens}</p>
+      {visible.parsed.coverage&&<p>{t("diagnostics.consilium.coverage")}: {visible.parsed.coverage.required.length-visible.parsed.coverage.missing.length}/{visible.parsed.coverage.required.length}</p>}
       {visible.parsed.agents.map(a=><p key={a.role}>{a.role}: {a.provider} / {a.model} · {a.usage.total_tokens}</p>)}
       <div className="table-wrap"><table className="table"><thead><tr>
         <th>{t("diagnostics.plan.title")}</th><th>{t("diagnostics.consilium.planner")}</th>
@@ -93,7 +96,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
       </tr></thead><tbody>{catalogue.candidates.map(c=><tr key={c.id}>
         <td><Button type="button" variant="secondary" onClick={()=>onSelect(c.target)}>{c.kind}: {c.label}</Button></td>
         {visible.parsed!.agents.map(a=><td key={a.role}>{a.selected.includes(c.id)?"✓":"—"}</td>)}
-        <td>{visible.parsed!.gap.includes(c.id)?t("diagnostics.consilium.gap"):visible.parsed!.common.includes(c.id)?t("diagnostics.consilium.common"):visible.parsed!.disputed.includes(c.id)?t("diagnostics.consilium.disputed"):"—"}</td>
+        <td>{(visible.parsed!.gap.includes(c.id)||visible.parsed!.coverage?.missing.includes(c.id))?t("diagnostics.consilium.gap"):visible.parsed!.common.includes(c.id)?t("diagnostics.consilium.common"):visible.parsed!.disputed.includes(c.id)?t("diagnostics.consilium.disputed"):"—"}</td>
       </tr>)}</tbody></table></div>
     </>}
   </section>;

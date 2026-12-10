@@ -42,4 +42,9 @@ describe("local consilium capability gate",()=>{
     expect(cloud).toMatch(/<button[^>]*disabled[^>]*>Run local consilium/);
     expect(await render([...capabilities,"report.agent_cloud_adapters.v1"],true)).not.toContain('id="consilium-planner-provider"');
   });
+  it("enables top-tier coverage only when declared",async()=>{
+    expect(await render(capabilities)).not.toContain("Strict review requires every highest-priority candidate");
+    expect(await render([...capabilities,"report.agent_top_tier.v1"])).toContain("Strict review requires every highest-priority candidate");
+    expect(await render([...capabilities,"report.agent_top_tier.v1"],true)).not.toContain("Strict review requires every highest-priority candidate");
+  });
 });
