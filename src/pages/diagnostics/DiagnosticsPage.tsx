@@ -22,6 +22,7 @@ import { Tabs } from "@/shared/ui/Tabs";
 import { RobustAnomalyPanel } from "@/features/diagnostics/ui/RobustAnomalyPanel";
 import { EvidenceGraphPanel } from "@/features/diagnostics/ui/EvidenceGraphPanel";
 import { ExperimentStatusPanel } from "@/features/diagnostics/ui/ExperimentStatusPanel";
+import { KnowledgeSearchPanel } from "@/features/diagnostics/ui/KnowledgeSearchPanel";
 import { EngineCapabilitiesPanel } from "./EngineCapabilitiesPanel";
 
 /**
@@ -111,6 +112,7 @@ export function DiagnosticsPage() {
             { id: "anomalies", label: t("diagnostics.anomaly.tab"), content: <RobustAnomalyPanel /> },
             { id: "evidence-graph", label: t("diagnostics.graph.tab"), content: <EvidenceGraphPanel /> },
             { id: "experiments", label: t("diagnostics.experiment.tab"), content: <ExperimentStatusPanel /> },
+            { id: "knowledge", label: t("diagnostics.knowledge.tab"), content: <KnowledgeSearchPanel /> },
             { id: "capabilities", label: t("diagnostics.capabilities.tab"), content: <EngineCapabilitiesPanel /> },
           ]}
         />

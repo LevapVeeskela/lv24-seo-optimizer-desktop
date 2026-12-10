@@ -534,3 +534,18 @@ The evidence graph inspector can request a read-only action-plan catalogue with 
 ## Experiment archive inspection
 
 Diagnostics offers read-only experiment-status with a protocol SHA-256 and exact directory selected through the existing native picker. Native code requires the directory approval and rechecks the capability, sends fixed strict JSON argv without config or write options. The UI validates the returned inventory, counts, verdicts, terminal decision and strict-incomplete state; no result selection or decision mutation. Fixtures come from actual Backend e463def CLI on synthetic registered, evaluated and completed-with-multiple-results archives. No native WebView/package qualification implied. Directory approval is shared with the existing picker, not an unrestricted path grant.
+
+## Federated knowledge search
+
+Diagnostics exposes read-only BM25, exact cosine, fixed RRF and experimental
+64-candidate ANN over two to eight explicitly selected graph snapshots. The
+native folder picker grants the exact directory; a simple bounded JSON
+manifest filename and trusted SHA-256 are required. No arbitrary path,
+cloud endpoint, source verification or write flag is passed. The native
+runner rechecks the declared capabilities per mode. Semantic modes require
+a trusted loopback alias and port; URL paths and query may be sensitive.
+GUI validates the returned manifest, ranking profile, graph identities,
+scoped node IDs, incident edges and truncation metadata. Same node IDs in
+different graphs remain separate. The fixtures are actual CLI responses
+with deterministic mock embeddings. No live model or native WebView
+qualification. Persistent ANN artifact management remains CLI-only.
