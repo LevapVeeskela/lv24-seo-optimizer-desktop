@@ -72,6 +72,7 @@ pub enum CliCommandId {
     ActionCatalogue,
     AgentConsilium,
     ExperimentStatus,
+    KnowledgeSearch,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -194,6 +195,7 @@ impl CliCommandId {
             "action_catalogue" => Ok(Self::ActionCatalogue),
             "agent_consilium" => Ok(Self::AgentConsilium),
             "experiment_status" => Ok(Self::ExperimentStatus),
+            "knowledge_search" => Ok(Self::KnowledgeSearch),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -280,6 +282,7 @@ impl CliCommandId {
             Self::ActionCatalogue => "action_catalogue",
             Self::AgentConsilium => "agent_consilium",
             Self::ExperimentStatus => "experiment_status",
+            Self::KnowledgeSearch => "knowledge_search",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -433,6 +436,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl => Duration::from_secs(600),
+            Self::KnowledgeSearch => Duration::from_secs(180),
             Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
@@ -542,6 +546,14 @@ pub struct CliArgs {
     pub expected_catalogue_sha256: Option<String>,
     pub experiment_archive: Option<String>,
     pub protocol_sha256: Option<String>,
+    pub knowledge_dir: Option<String>,
+    pub manifest_name: Option<String>,
+    pub manifest_sha256: Option<String>,
+    pub knowledge_query: Option<String>,
+    pub knowledge_mode: Option<String>,
+    pub embedding_model: Option<String>,
+    pub embedding_port: Option<u32>,
+
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     pub observations: Option<bool>,
@@ -865,6 +877,42 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                 );
             }
             argv.push("--json".into());
+            argv
+        }
+        CliCommandId::KnowledgeSearch => {
+            let path = knowledge_manifest(args)?;
+            let mode = required_arg(args.knowledge_mode.as_deref(), "knowledgeMode")?;
+            let mut argv = vec![
+                "report".into(),
+                "knowledge-multi-search".into(),
+                "--manifest".into(),
+                path.display().to_string(),
+                "--manifest-sha256".into(),
+                collection_id(args.manifest_sha256.as_deref())?.into(),
+                // Use equals syntax: a query beginning with a dash is data, never an option.
+                format!(
+                    "--query={}",
+                    required_arg(args.knowledge_query.as_deref(), "knowledgeQuery")?
+                ),
+                "--limit".into(),
+                "10".into(),
+                "--strict".into(),
+                "--json".into(),
+            ];
+            if mode != "lexical" {
+                argv.extend([
+                    "--local-embedding-model".into(),
+                    required_arg(args.embedding_model.as_deref(), "embeddingModel")?.into(),
+                    "--local-embedding-port".into(),
+                    args.embedding_port.unwrap_or(1234).to_string(),
+                ]);
+                if mode == "hybrid" {
+                    argv.push("--hybrid".into());
+                }
+                if mode == "ann" {
+                    argv.extend(["--ann-candidates".into(), "64".into()]);
+                }
+            }
             argv
         }
         CliCommandId::AgentConsilium => vec![
@@ -1815,6 +1863,13 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     );
     add("experimentArchive", args.experiment_archive.is_some());
     add("protocolSha256", args.protocol_sha256.is_some());
+    add("knowledgeDir", args.knowledge_dir.is_some());
+    add("manifestName", args.manifest_name.is_some());
+    add("manifestSha256", args.manifest_sha256.is_some());
+    add("knowledgeQuery", args.knowledge_query.is_some());
+    add("knowledgeMode", args.knowledge_mode.is_some());
+    add("embeddingModel", args.embedding_model.is_some());
+    add("embeddingPort", args.embedding_port.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("observations", args.observations.is_some());
@@ -1929,6 +1984,55 @@ fn normalize_indexing_status_provider(raw: &str) -> AppResult<String> {
     }
 }
 
+fn knowledge_manifest(args: &CliArgs) -> AppResult<std::path::PathBuf> {
+    let dir = validate_directory_path(
+        required_arg(args.knowledge_dir.as_deref(), "knowledgeDir")?,
+        "knowledge directory",
+    )?;
+    let name = required_arg(args.manifest_name.as_deref(), "manifestName")?;
+    let stem = name.strip_suffix(".json").unwrap_or("");
+    if stem.is_empty()
+        || stem.len() > 81
+        || !stem
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_alphanumeric())
+        || !stem
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+        || matches!(
+            stem.to_ascii_uppercase().as_str(),
+            "CON" | "PRN" | "AUX" | "NUL"
+        )
+        || (stem.len() == 4
+            && (stem.to_ascii_uppercase().starts_with("COM")
+                || stem.to_ascii_uppercase().starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit())
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "manifest must be a simple JSON filename",
+        ));
+    }
+    let path = dir.join(name);
+    let meta = std::fs::symlink_metadata(&path)
+        .map_err(|_| AppError::new("INVALID_PATH", "manifest unavailable"))?;
+    if !meta.is_file()
+        || meta.file_type().is_symlink()
+        || meta.len() > 16384
+        || std::fs::canonicalize(&path)
+            .ok()
+            .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+            != std::fs::canonicalize(&dir).ok()
+    {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "manifest must be a bounded regular file in approved directory",
+        ));
+    }
+    Ok(path)
+}
+
 fn collection_id(value: Option<&str>) -> AppResult<&str> {
     let value = required_arg(value, "collection SHA-256")?;
     if value.len() != 64
@@ -1998,6 +2102,17 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("experiment archive arguments");
     }
+    if command != CliCommandId::KnowledgeSearch
+        && (args.knowledge_dir.is_some()
+            || args.manifest_name.is_some()
+            || args.manifest_sha256.is_some()
+            || args.knowledge_query.is_some()
+            || args.knowledge_mode.is_some()
+            || args.embedding_model.is_some()
+            || args.embedding_port.is_some())
+    {
+        return reject("knowledge search arguments");
+    }
     // The per-URL list and the sitemap-source switch belong to `bing_submit`.
     // A single top-level guard keeps every other arm from silently ignoring
     // them as the command surface grows.
@@ -2026,6 +2141,52 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::KnowledgeSearch => {
+            reject_unexpected_args(
+                command,
+                args,
+                &[
+                    "knowledgeDir",
+                    "manifestName",
+                    "manifestSha256",
+                    "knowledgeQuery",
+                    "knowledgeMode",
+                    "embeddingModel",
+                    "embeddingPort",
+                ],
+            )?;
+            knowledge_manifest(args)?;
+            collection_id(args.manifest_sha256.as_deref())?;
+            let query = required_arg(args.knowledge_query.as_deref(), "knowledgeQuery")?;
+            if query.chars().count() > 400 || query.chars().any(|c| c.is_control()) {
+                return reject("invalid knowledge query");
+            }
+            match args.knowledge_mode.as_deref() {
+                Some("lexical")
+                    if args.embedding_model.is_none() && args.embedding_port.is_none() => {}
+                Some("cosine" | "hybrid" | "ann") => {
+                    let model = required_arg(args.embedding_model.as_deref(), "embeddingModel")?;
+                    if model.len() > 128
+                        || !model
+                            .as_bytes()
+                            .first()
+                            .is_some_and(|b| b.is_ascii_alphanumeric())
+                        || !model
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+                    {
+                        return reject("invalid embedding model alias");
+                    }
+                    validate_range(
+                        args.embedding_port.unwrap_or(1234),
+                        1,
+                        65535,
+                        "embedding port",
+                    )?;
+                }
+                _ => return reject("invalid knowledge mode or embedding arguments"),
+            }
+        }
         CliCommandId::AgentConsilium => {
             reject_unexpected_args(
                 command,
@@ -4863,6 +5024,41 @@ pub async fn probe_version(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knowledge_search_fixed_local_modes_and_manifest_path() {
+        let c = CliCommandId::parse("knowledge_search").unwrap();
+        assert!(!c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("manifest.json"), b"{}").unwrap();
+        let mut args = CliArgs {
+            knowledge_dir: Some(root.path().display().to_string()),
+            manifest_name: Some("manifest.json".into()),
+            manifest_sha256: Some("a".repeat(64)),
+            knowledge_query: Some("--allow-write".into()),
+            knowledge_mode: Some("lexical".into()),
+            ..Default::default()
+        };
+        let argv = build_argv(c, &args).unwrap();
+        assert!(argv.contains(&"--query=--allow-write".into()));
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        args.manifest_name = Some("../manifest.json".into());
+        assert!(build_argv(c, &args).is_err());
+        args.manifest_name = Some("manifest.json".into());
+        args.embedding_model = Some("model".into());
+        assert!(build_argv(c, &args).is_err());
+        args.knowledge_mode = Some("ann".into());
+        args.embedding_port = Some(1234);
+        let argv = build_argv(c, &args).unwrap();
+        assert!(argv.windows(2).any(|p| p == ["--ann-candidates", "64"]));
+        assert!(!argv.contains(&"--hybrid".into()));
+        args.knowledge_mode = Some("hybrid".into());
+        assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
+        args.embedding_model = Some("--allow-cloud-review".into());
+        assert!(build_argv(c, &args).is_err());
+    }
 
     #[test]
     fn local_consilium_fixed_argv_rejects_external_or_stale_inputs() {

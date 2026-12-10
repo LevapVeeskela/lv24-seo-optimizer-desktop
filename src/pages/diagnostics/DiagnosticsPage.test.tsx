@@ -96,6 +96,16 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.evidence_graph.v1"])).toContain("The selected engine does not declare the evidence graph interface");
   });
 
+  it("gates knowledge ranking modes by explicit capabilities",()=>{
+    expect(renderPage()).toContain("The selected engine does not declare this search mode");
+    const lexical=renderPage(false,["report.multi_graph_lexical.v1"]);
+    expect(lexical).toContain('<option value="cosine" disabled="">');
+    expect(lexical).toContain('<option value="ann" disabled="">');
+    const all=renderPage(false,["report.multi_graph_lexical.v1","report.multi_graph_semantic.v1","report.multi_graph_cache.v1","report.multi_graph_ann.v1"]);
+    expect(all).toContain('<option value="cosine">');
+    expect(all).toContain('<option value="ann">');
+  });
+
   it("gates experiment archive inspection on explicit engine capability",()=>{
     expect(renderPage()).toContain("The selected engine does not declare experiment inspection");
     const enabled=renderPage(false,["report.experiment_status.v1"]);

@@ -15,6 +15,7 @@ export const CLI_COMMAND_IDS = [
   "action_catalogue",
   "agent_consilium",
   "experiment_status",
+  "knowledge_search",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -102,6 +103,13 @@ export interface CliArgs {
   expectedCatalogueSha256?: string;
   experimentArchive?: string;
   protocolSha256?: string;
+  knowledgeDir?: string;
+  manifestName?: string;
+  manifestSha256?: string;
+  knowledgeQuery?: string;
+  knowledgeMode?: "lexical" | "cosine" | "hybrid" | "ann";
+  embeddingModel?: string;
+  embeddingPort?: number;
   start?: string;
   maxUrls?: number;
   /** Crawl only: opt in to bounded recovered markup observations. */

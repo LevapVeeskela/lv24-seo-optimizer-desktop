@@ -1314,6 +1314,15 @@ pub async fn cli_run(
         args.experiment_archive = Some(allowed.display().to_string());
     }
 
+    if command == CliCommandId::KnowledgeSearch {
+        let path = args
+            .knowledge_dir
+            .as_deref()
+            .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "knowledgeDir is required"))?;
+        let allowed = state.ensure_experiment_archive_allowed(path)?;
+        args.knowledge_dir = Some(allowed.display().to_string());
+    }
+
     // `init`, the schedule commands, `backup_restore` and the indexing commands
     // carry `--config` in argv; every other command gets it appended by the
     // runner. `logs analyze` and `portfolio list` have no `--config` option.
@@ -1331,6 +1340,7 @@ pub async fn cli_run(
         | CliCommandId::LogsAnalyze
         | CliCommandId::PortfolioList
         | CliCommandId::ExperimentStatus
+        | CliCommandId::KnowledgeSearch
         | CliCommandId::GeoContent
         | CliCommandId::GeoPolicy
         | CliCommandId::GeoTopics
@@ -1346,6 +1356,7 @@ pub async fn cli_run(
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
         CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
         CliCommandId::ExperimentStatus => Some("report.experiment_status.v1"),
+        CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
         _ => None,
     };
     if let Some(feature) = feature {
@@ -1356,6 +1367,21 @@ pub async fn cli_run(
                     && (command != CliCommandId::RobustAnomalies
                         || args.anomaly_adaptive != Some(true)
                         || ids.iter().any(|id| id == "report.adaptive_anomaly.v1"))
+                    && (command != CliCommandId::KnowledgeSearch
+                        || match args.knowledge_mode.as_deref() {
+                            Some("lexical") => true,
+                            Some("cosine" | "hybrid") => {
+                                ids.iter().any(|id| id == "report.multi_graph_semantic.v1")
+                            }
+                            Some("ann") => [
+                                "report.multi_graph_semantic.v1",
+                                "report.multi_graph_cache.v1",
+                                "report.multi_graph_ann.v1",
+                            ]
+                            .iter()
+                            .all(|f| ids.iter().any(|id| id == f)),
+                            _ => false,
+                        })
                     && (command != CliCommandId::AgentConsilium
                         || (ids.iter().any(|id| id == "report.agent_typed_context.v1")
                             && ids.iter().any(|id| id == "report.agent_consensus.v1")))
