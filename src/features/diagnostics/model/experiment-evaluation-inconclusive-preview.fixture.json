@@ -1,0 +1,416 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "paired_seo_experiment_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "hypothesis": "Improve treatment snippets",
+    "metric": "clicks_per_page_day",
+    "mde": 2.0,
+    "max_pretrend": 0.5,
+    "windows": [
+      {
+        "collection_id": "54ed816f7fd1613b0a6839f33290e7ed9f1cef10b5c33552be06eedfed29246a",
+        "start": "2026-10-01",
+        "end": "2026-10-07",
+        "coverage": "provider_limited",
+        "fetched_at": "2026-12-01T00:00:00Z"
+      },
+      {
+        "collection_id": "1bfaa7e426b24cb1a2fbb2cdab7e7891ffcb5df99feb4d48cad08b3af80ad5a2",
+        "start": "2026-10-08",
+        "end": "2026-10-14",
+        "coverage": "provider_limited",
+        "fetched_at": "2026-12-01T00:00:00Z"
+      },
+      {
+        "collection_id": "1c11290eda8b7d1d21a60a1634f9e2076bd1101c21a02fe87ead77bd64b15f6a",
+        "start": "2026-10-15",
+        "end": "2026-10-21",
+        "coverage": "provider_limited",
+        "fetched_at": "2026-12-01T00:00:00Z"
+      }
+    ],
+    "confounders": {
+      "concurrent_release": "clear",
+      "algorithm_change": "clear",
+      "tracking_change": "clear",
+      "cohort_interference": "clear"
+    },
+    "counts": {
+      "declared_pairs": 20,
+      "observed_pairs": 19,
+      "missing_pairs": 1,
+      "low_baseline_pairs": 0
+    },
+    "pretrend_mean": 0.0,
+    "pretrend_bootstrap95": null,
+    "pretrend_equivalence_screen": false,
+    "effect_mean": 5.0,
+    "effect_bootstrap95": null,
+    "effect_pair_sd": 0.0,
+    "verdict": "inconclusive",
+    "limitations_reasons": [
+      "missing_declared_pairs",
+      "insufficient_pairs",
+      "pretrend_equivalence_not_established"
+    ],
+    "pairs": [
+      {
+        "treatment": "https://example.com/t/0",
+        "control": "https://example.com/c/0",
+        "state": "unknown"
+      },
+      {
+        "treatment": "https://example.com/t/1",
+        "control": "https://example.com/c/1",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          21.0,
+          23.0,
+          30.0
+        ],
+        "control_clicks_per_day": [
+          21.0,
+          23.0,
+          25.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/2",
+        "control": "https://example.com/c/2",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          22.0,
+          24.0,
+          31.0
+        ],
+        "control_clicks_per_day": [
+          22.0,
+          24.0,
+          26.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/3",
+        "control": "https://example.com/c/3",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          23.0,
+          25.0,
+          32.0
+        ],
+        "control_clicks_per_day": [
+          23.0,
+          25.0,
+          27.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/4",
+        "control": "https://example.com/c/4",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          24.0,
+          26.0,
+          33.0
+        ],
+        "control_clicks_per_day": [
+          24.0,
+          26.0,
+          28.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/5",
+        "control": "https://example.com/c/5",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          25.0,
+          27.0,
+          34.0
+        ],
+        "control_clicks_per_day": [
+          25.0,
+          27.0,
+          29.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/6",
+        "control": "https://example.com/c/6",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          26.0,
+          28.0,
+          35.0
+        ],
+        "control_clicks_per_day": [
+          26.0,
+          28.0,
+          30.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/7",
+        "control": "https://example.com/c/7",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          27.0,
+          29.0,
+          36.0
+        ],
+        "control_clicks_per_day": [
+          27.0,
+          29.0,
+          31.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/8",
+        "control": "https://example.com/c/8",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          28.0,
+          30.0,
+          37.0
+        ],
+        "control_clicks_per_day": [
+          28.0,
+          30.0,
+          32.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/9",
+        "control": "https://example.com/c/9",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          29.0,
+          31.0,
+          38.0
+        ],
+        "control_clicks_per_day": [
+          29.0,
+          31.0,
+          33.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/10",
+        "control": "https://example.com/c/10",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          30.0,
+          32.0,
+          39.0
+        ],
+        "control_clicks_per_day": [
+          30.0,
+          32.0,
+          34.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/11",
+        "control": "https://example.com/c/11",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          31.0,
+          33.0,
+          40.0
+        ],
+        "control_clicks_per_day": [
+          31.0,
+          33.0,
+          35.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/12",
+        "control": "https://example.com/c/12",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          32.0,
+          34.0,
+          41.0
+        ],
+        "control_clicks_per_day": [
+          32.0,
+          34.0,
+          36.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/13",
+        "control": "https://example.com/c/13",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          33.0,
+          35.0,
+          42.0
+        ],
+        "control_clicks_per_day": [
+          33.0,
+          35.0,
+          37.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/14",
+        "control": "https://example.com/c/14",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          34.0,
+          36.0,
+          43.0
+        ],
+        "control_clicks_per_day": [
+          34.0,
+          36.0,
+          38.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/15",
+        "control": "https://example.com/c/15",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          35.0,
+          37.0,
+          44.0
+        ],
+        "control_clicks_per_day": [
+          35.0,
+          37.0,
+          39.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/16",
+        "control": "https://example.com/c/16",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          36.0,
+          38.0,
+          45.0
+        ],
+        "control_clicks_per_day": [
+          36.0,
+          38.0,
+          40.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/17",
+        "control": "https://example.com/c/17",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          37.0,
+          39.0,
+          46.0
+        ],
+        "control_clicks_per_day": [
+          37.0,
+          39.0,
+          41.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/18",
+        "control": "https://example.com/c/18",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          38.0,
+          40.0,
+          47.0
+        ],
+        "control_clicks_per_day": [
+          38.0,
+          40.0,
+          42.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      },
+      {
+        "treatment": "https://example.com/t/19",
+        "control": "https://example.com/c/19",
+        "state": "observed",
+        "treatment_clicks_per_day": [
+          39.0,
+          41.0,
+          48.0
+        ],
+        "control_clicks_per_day": [
+          39.0,
+          41.0,
+          43.0
+        ],
+        "pretrend_did": 0.0,
+        "post_did": 5.0
+      }
+    ],
+    "technical_fix_verified": false,
+    "automatic_actions_authorized": false,
+    "archive_preview": {
+      "profile": "local_experiment_result_archive_preview_v1",
+      "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+      "result_sha256": "7b264bc4e1aa16d947e9cf99311473549bffec3987af74bf0ca8e6639d82da10",
+      "artifact_name": "result-49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504-7b264bc4e1aa16d947e9cf99311473549bffec3987af74bf0ca8e6639d82da10.json",
+      "created": false,
+      "trusted_preregistration_timestamp": false
+    }
+  },
+  "meta": {
+    "version": "0.18.0",
+    "complete": false,
+    "truncated": true,
+    "request_count": 0,
+    "limitations": [
+      "Caller-defined matched pairs, not randomized allocation; no causal claim.",
+      "Protocol hash binds bytes, not a trusted preregistration timestamp.",
+      "Fixed equal weekday-balanced windows; no imputed missing pages or early stop.",
+      "Nominal pair bootstrap interval assumes independent pairs; dependence can bias it.",
+      "MDE/width and pretrend screens are not proof of statistical power or parallel trends.",
+      "Confounder checks are caller attestations, not independently verified evidence.",
+      "Technical verification and traffic impact are separate; no writes or deployment."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

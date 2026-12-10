@@ -1313,6 +1313,8 @@ pub async fn cli_run(
             | CliCommandId::ExperimentRegisterPreview
             | CliCommandId::ExperimentRegisterRecord
             | CliCommandId::ExperimentPower
+            | CliCommandId::ExperimentEvaluationPreview
+            | CliCommandId::ExperimentEvaluationArchive
     ) {
         let path = args
             .experiment_archive
@@ -1383,6 +1385,9 @@ pub async fn cli_run(
             Some("report.experiment_archive.v1")
         }
         CliCommandId::ExperimentPower => Some("report.experiment_power.v1"),
+        CliCommandId::ExperimentEvaluationPreview | CliCommandId::ExperimentEvaluationArchive => {
+            Some("report.experiment_result_binding.v1")
+        }
         CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
         CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
             Some("report.multi_graph_ann_artifact.v1")
@@ -1426,6 +1431,25 @@ pub async fn cli_run(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
             ));
+        }
+    }
+    if command == CliCommandId::ExperimentEvaluationArchive {
+        cli::build_argv(command, &args)?;
+        if run_id.is_some() {
+            return Err(AppError::new(
+                "INVALID_ARGUMENT",
+                "Experiment archive is not cancellable",
+            ));
+        }
+        let approved = app.dialog().message(format!(
+            "Archive the exact previewed evaluation? No provider write or deployment is authorized.\n\nProject: {}\nArchive: {}\nProtocol SHA-256: {}\nResult SHA-256: {}",
+            config_path.as_deref().map(|p| p.display().to_string()).unwrap_or_default(),
+            args.experiment_archive.as_deref().unwrap_or(""),
+            args.protocol_sha256.as_deref().unwrap_or(""),
+            args.experiment_result_sha256.as_deref().unwrap_or("")
+        )).title("Archive experiment evaluation").buttons(MessageDialogButtons::OkCancel).blocking_show();
+        if !approved {
+            return Err(AppError::new("CANCELLED", "Experiment archive cancelled"));
         }
     }
     if command == CliCommandId::ExperimentRegisterRecord {
