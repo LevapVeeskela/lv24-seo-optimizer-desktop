@@ -7,6 +7,11 @@ const pin = JSON.parse(read("./cli-checksums.json"));
 const runbook = read("../docs/release.md");
 
 describe("desktop release workflow invariants", () => {
+  it("pins the Linux Tauri CI image without silently raising the release ABI", () => {
+    const ci = read("../.github/workflows/ci.yml");
+    expect(ci).toMatch(/- name: linux-x64\s+(?:#[^\n]*\n\s+)*os: ubuntu-24\.04\s+target: x86_64-unknown-linux-gnu/);
+    expect(workflow).toMatch(/- name: linux-x64\s+artifact: linux-x64\s+os: ubuntu-22\.04\s+target: x86_64-unknown-linux-gnu/);
+  });
   it("checksums the macOS sidecar after ad-hoc signing and before packaging", () => {
     const sign = workflow.indexOf("- name: Ad-hoc sign bundled macOS sidecar");
     const verify = workflow.indexOf("- name: Verify sidecar and record the built checksum");
