@@ -516,6 +516,7 @@ pub struct CliArgs {
     pub previous_collection: Option<String>,
     pub current_collection: Option<String>,
     pub anomaly_trend: Option<bool>,
+    pub anomaly_adaptive: Option<bool>,
     pub previous_run: Option<u64>,
     pub current_run: Option<u64>,
     pub graph_depth: Option<u32>,
@@ -874,6 +875,9 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             ];
             if args.anomaly_trend == Some(true) {
                 argv.push("--trend".into());
+            }
+            if args.anomaly_adaptive == Some(true) {
+                argv.push("--adaptive".into());
             }
             argv
         }
@@ -1706,6 +1710,7 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("previousCollection", args.previous_collection.is_some());
     add("currentCollection", args.current_collection.is_some());
     add("anomalyTrend", args.anomaly_trend.is_some());
+    add("anomalyAdaptive", args.anomaly_adaptive.is_some());
     add("previousRun", args.previous_run.is_some());
     add("currentRun", args.current_run.is_some());
     add("graphDepth", args.graph_depth.is_some());
@@ -1863,7 +1868,9 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("collection IDs");
     }
-    if command != CliCommandId::RobustAnomalies && args.anomaly_trend.is_some() {
+    if command != CliCommandId::RobustAnomalies
+        && (args.anomaly_trend.is_some() || args.anomaly_adaptive.is_some())
+    {
         return reject("anomalyTrend");
     }
     if command != CliCommandId::EvidenceGraph
@@ -1915,8 +1922,16 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             reject_unexpected_args(
                 command,
                 args,
-                &["previousCollection", "currentCollection", "anomalyTrend"],
+                &[
+                    "previousCollection",
+                    "currentCollection",
+                    "anomalyTrend",
+                    "anomalyAdaptive",
+                ],
             )?;
+            if args.anomaly_adaptive == Some(true) && args.anomaly_trend == Some(true) {
+                return reject("mutually exclusive anomaly profiles");
+            }
             if collection_id(args.previous_collection.as_deref())?
                 == collection_id(args.current_collection.as_deref())?
             {
@@ -4707,6 +4722,23 @@ mod tests {
         assert!(build_argv(c, &args).is_err());
         args.current_run = Some(2);
         args.url = Some("https://example.com/a#x".into());
+        assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn adaptive_anomaly_has_only_fixed_opt_in_flag() {
+        let c = CliCommandId::RobustAnomalies;
+        let mut args = CliArgs {
+            previous_collection: Some("a".repeat(64)),
+            current_collection: Some("b".repeat(64)),
+            anomaly_adaptive: Some(true),
+            ..Default::default()
+        };
+        let argv = build_argv(c, &args).unwrap();
+        assert!(argv.contains(&"--adaptive".to_owned()));
+        assert!(!argv.contains(&"--trend".to_owned()));
+        assert!(build_argv(CliCommandId::ContentDecay, &args).is_err());
+        args.anomaly_trend = Some(true);
         assert!(build_argv(c, &args).is_err());
     }
 

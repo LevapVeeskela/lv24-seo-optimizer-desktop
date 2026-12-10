@@ -1326,10 +1326,12 @@ pub async fn cli_run(
     if let Some(feature) = feature {
         let probe = cli::probe_version(&location, write_secret).await?;
         if !version_at_least(&probe.version, MIN_ENGINE_VERSION)
-            || !probe
-                .features
-                .as_ref()
-                .is_some_and(|ids| ids.iter().any(|id| id == feature))
+            || !probe.features.as_ref().is_some_and(|ids| {
+                ids.iter().any(|id| id == feature)
+                    && (command != CliCommandId::RobustAnomalies
+                        || args.anomaly_adaptive != Some(true)
+                        || ids.iter().any(|id| id == "report.adaptive_anomaly.v1"))
+            })
         {
             return Err(AppError::new(
                 "ENGINE_CAPABILITY",

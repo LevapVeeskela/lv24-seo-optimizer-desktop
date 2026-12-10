@@ -18,20 +18,24 @@ export const RobustAnomalyPanel = observer(function RobustAnomalyPanel() {
   const configPath = engine.status?.configPath;
   const [previous, setPrevious] = useState("");
   const [current, setCurrent] = useState("");
-  const [trend, setTrend] = useState(false);
+  const [mode, setMode] = useState<"median" | "trend" | "adaptive">("median");
+  const trend = mode === "trend";
+  const adaptive = mode === "adaptive";
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ workspace: string; value: Envelope<unknown> } | null>(null);
   const supported = !engine.loading && !engine.offline &&
     engineFeatureState(engine.status, "report.weekly_anomaly.v1") === "supported";
-  const envelope = supported && result?.workspace === configPath ? result?.value : null;
-  const evidence = envelope?.ok ? parseRobustAnomalies(envelope.data, trend, previous, current) : null;
+  const adaptiveSupported = supported && engineFeatureState(engine.status, "report.adaptive_anomaly.v1") === "supported";
+  const modeReady = supported && (!adaptive || adaptiveSupported);
+  const envelope = modeReady && result?.workspace === configPath ? result?.value : null;
+  const evidence = envelope?.ok ? parseRobustAnomalies(envelope.data, trend, previous, current, adaptive) : null;
   const valid = isId(previous) && isId(current) && previous !== current;
   async function run() {
-    if (!supported || !configPath || !valid || loading) return;
+    if (!modeReady || !configPath || !valid || loading) return;
     setLoading(true); setResult(null);
     try {
       const value = await cliRun("robust_anomalies", {
-        configPath, args: { previousCollection: previous, currentCollection: current, anomalyTrend: trend }
+        configPath, args: { previousCollection: previous, currentCollection: current, anomalyTrend: trend, ...(adaptive ? {anomalyAdaptive:true} : {}) }
       });
       setResult({ workspace: configPath, value });
     } finally { setLoading(false); }
@@ -40,10 +44,13 @@ export const RobustAnomalyPanel = observer(function RobustAnomalyPanel() {
     return <div className="table-wrap"><table className="table"><thead><tr>
       <th>{t("diagnostics.anomaly.period")}</th><th>{t("diagnostics.anomaly.metric")}</th>
       <th>{t("diagnostics.anomaly.observed")}</th><th>{t("diagnostics.anomaly.expected")}</th>
-      <th>{t("diagnostics.anomaly.status")}</th>
+      <th>{t("diagnostics.anomaly.status")}</th>{adaptive && <th>{t("diagnostics.anomaly.profile")}</th>}
     </tr></thead><tbody>{rows.map(row => <tr key={row.period + row.metric}>
       <td>{row.period}</td><td>{row.metric}</td><td>{row.observed ?? "—"}</td>
       <td>{row.expected === null ? "—" : row.expected.toFixed(2)}</td><td>{row.state}</td>
+      {adaptive && <td>{row.selection ? <>{row.selection.selected}<br/>
+        MAE: {row.selection.median_mae.toFixed(2)} / {row.selection.trend_mae.toFixed(2)}
+        <br/>{t("diagnostics.anomaly.wins")}: {row.selection.trend_wins}/3</> : "—"}</td>}
     </tr>)}</tbody></table></div>;
   }
   return <section className="diagnostics-section">
@@ -59,9 +66,20 @@ export const RobustAnomalyPanel = observer(function RobustAnomalyPanel() {
         <Input id="anomaly-current" required maxLength={64} pattern="[a-f0-9]{64}" value={current}
           disabled={loading || !supported} onChange={e => { setCurrent(e.target.value); setResult(null); }} />
       </Field>
-      <label><input type="checkbox" checked={trend} disabled={loading || !supported}
-        onChange={e => { setTrend(e.target.checked); setResult(null); }} /> {t("diagnostics.anomaly.trend")}</label>
-      <Button type="submit" loading={loading} disabled={!supported || !configPath || !valid}>{t("diagnostics.anomaly.run")}</Button>
+      <Field id="anomaly-profile" label={t("diagnostics.anomaly.profile")}>
+        <select id="anomaly-profile" value={mode} disabled={loading || !supported} onChange={e => {
+          const selected = e.target.value;
+          if (selected === "median" || selected === "trend" || (selected === "adaptive" && adaptiveSupported)) {
+            setMode(selected); setResult(null);
+          }
+        }}>
+          <option value="median">{t("diagnostics.anomaly.median")}</option>
+          <option value="trend">{t("diagnostics.anomaly.trend")}</option>
+          <option value="adaptive" disabled={!adaptiveSupported}>{t("diagnostics.anomaly.adaptive")}</option>
+        </select>
+      </Field>
+      {adaptive && !adaptiveSupported && <Notice variant="info">{t("diagnostics.anomaly.adaptiveUnavailable")}</Notice>}
+      <Button type="submit" loading={loading} disabled={!modeReady || !configPath || !valid}>{t("diagnostics.anomaly.run")}</Button>
     </form>
     {envelope && !envelope.ok && <Notice variant="error">{envelope.error.code}: {envelope.error.message}</Notice>}
     {envelope?.ok && !evidence && <Notice variant="error">{t("diagnostics.aeo.invalid")}</Notice>}
