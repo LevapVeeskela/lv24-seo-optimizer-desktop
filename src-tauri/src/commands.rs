@@ -1321,6 +1321,7 @@ pub async fn cli_run(
     let feature = match command {
         CliCommandId::RobustAnomalies => Some("report.weekly_anomaly.v1"),
         CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
+        CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
         _ => None,
     };
     if let Some(feature) = feature {

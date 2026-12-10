@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
+import { parseActionCatalogue } from "../model/actionCatalogue";
 import { graphUrl, parseEvidenceGraph, type GraphRequest } from "../model/evidenceGraph";
 
 const positive = (v: string) => /^[1-9][0-9]*$/.test(v) && Number.isSafeInteger(Number(v));
@@ -22,6 +23,13 @@ export const EvidenceGraphPanel = observer(function EvidenceGraphPanel() {
   const [loading,setLoading] = useState(false);
   const [selected,setSelected] = useState("");
   const [result,setResult] = useState<{ workspace:string; request:GraphRequest; value:Envelope<unknown> } | null>(null);
+  const [plan, setPlan] = useState<{
+    source: Envelope<unknown>;
+    value: Envelope<unknown>;
+    catalogue: Awaited<ReturnType<typeof parseActionCatalogue>>;
+  } | null>(null);
+  const planSupported = !engine.loading && !engine.offline &&
+    engineFeatureState(engine.status,"report.action_plan.v1") === "supported";
   const supported = !engine.loading && !engine.offline &&
     engineFeatureState(engine.status,"report.evidence_graph.v1") === "supported";
   const valid = positive(previous) && positive(current) && previous !== current && !!graphUrl(url);
@@ -35,10 +43,21 @@ export const EvidenceGraphPanel = observer(function EvidenceGraphPanel() {
   const byId = new Map(graph?.nodes.map(n=>[n.id,n]));
   async function run() {
     if (!supported || !workspace || !valid || loading) return;
-    setLoading(true); setResult(null); setSelected("");
+    setLoading(true); setResult(null); setSelected(""); setPlan(null);
     try {
       const value = await cliRun("evidence_graph",{configPath:workspace,args:request});
       setResult({workspace,request,value});
+    } finally {setLoading(false);}
+  }
+  const visiblePlan = planSupported && graph && plan?.source === envelope ? plan : null;
+  async function review() {
+    if (!planSupported || !workspace || !valid || loading || !envelope?.ok || !graph || !shown) return;
+    setLoading(true); setPlan(null);
+    try {
+      const value = await cliRun("action_catalogue",{configPath:workspace,args:request});
+      const catalogue = value.ok ? await parseActionCatalogue(value.data,envelope.data,
+        envelope.meta.truncated,shown.request) : null;
+      setPlan({source:envelope,value,catalogue});
     } finally {setLoading(false);}
   }
   return <section className="diagnostics-section">
@@ -71,6 +90,29 @@ export const EvidenceGraphPanel = observer(function EvidenceGraphPanel() {
     {envelope?.ok && graph && active && <>
       <Notice variant="info">{t("diagnostics.graph.scope")}</Notice>
       {envelope.meta.truncated !== false && <Notice variant="info">{t("diagnostics.aeo.partial")}</Notice>}
+      <div>
+        <h4>{t("diagnostics.plan.title")}</h4>
+        <p className="muted small">{t("diagnostics.plan.hint")}</p>
+        {!planSupported && <Notice variant="info">{t("diagnostics.plan.unavailable")}</Notice>}
+        <Button type="button" variant="secondary" disabled={!planSupported||loading}
+          onClick={()=>void review()}>{t("diagnostics.plan.run")}</Button>
+        {visiblePlan && !visiblePlan.value.ok && <Notice variant="error">{visiblePlan.value.error.code}: {visiblePlan.value.error.message}</Notice>}
+        {visiblePlan?.value.ok && !visiblePlan.catalogue && <Notice variant="error">{t("diagnostics.plan.mismatch")}</Notice>}
+        {visiblePlan?.value.ok && visiblePlan.catalogue && <>
+          {visiblePlan.value.meta.truncated !== false && <Notice variant="info">{t("diagnostics.aeo.partial")}</Notice>}
+          <p>{t("diagnostics.plan.count")}: {visiblePlan.catalogue.candidates.length}/{visiblePlan.catalogue.total} · {t("diagnostics.plan.omitted")}: {visiblePlan.catalogue.omitted}</p>
+          <div className="table-wrap"><table className="table"><thead><tr>
+            <th>{t("diagnostics.plan.title")}</th><th>{t("diagnostics.graph.node")}</th><th>{t("diagnostics.graph.edges")}</th>
+          </tr></thead><tbody>{visiblePlan.catalogue.candidates.map(c=><tr key={c.id}>
+            <td>{c.kind}</td><td><Button type="button" variant="secondary" onClick={()=>setSelected(c.target)}>{c.label}</Button></td>
+            <td>{c.evidence.length}</td>
+          </tr>)}</tbody></table></div>
+          <details><summary>{t("diagnostics.plan.digest")}</summary><dl>
+            <dt>Graph SHA-256</dt><dd><code>{visiblePlan.catalogue.graphSha}</code></dd>
+            <dt>Catalogue SHA-256</dt><dd><code>{visiblePlan.catalogue.catalogueSha}</code></dd>
+          </dl></details>
+        </>}
+      </div>
       <p>{t("diagnostics.graph.nodes")}: {graph.nodes.length} · {t("diagnostics.graph.edges")}: {graph.edges.length}</p>
       <dl>{Object.entries(graph.typeCounts).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <Field id="graph-node" label={t("diagnostics.graph.node")}>
