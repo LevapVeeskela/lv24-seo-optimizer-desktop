@@ -1,0 +1,254 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "weekday_mad_abstention_experimental_v2",
+    "dataset_id": "15ba02cf05035be8a627ea3f454c4f08474ce42a878c58fa18f4586ed691cede",
+    "training": {
+      "collection_id": "171900b04b10f2afbe2c4585cd86e4032d073d43f490c102667c2a0efd02f262",
+      "start": "2026-09-01",
+      "end": "2026-10-26",
+      "coverage": "provider_limited",
+      "fetched_at": "2026-12-01T00:00:00Z"
+    },
+    "holdout": {
+      "collection_id": "557ef6a34887752ca97045d53cb42c005d59bdae52e55ddd21002a11567caa37",
+      "start": "2026-10-27",
+      "end": "2026-11-02",
+      "coverage": "provider_limited",
+      "fetched_at": "2026-12-01T00:00:00Z"
+    },
+    "observations": [
+      {
+        "date": "2026-10-27",
+        "metric": "clicks",
+        "observed": 0,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": -100.0,
+        "threshold": 30.0,
+        "state": "alert",
+        "reason": "outside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-27",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-28",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-28",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-29",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-29",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-30",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-30",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-31",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-31",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-01",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-01",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-02",
+        "metric": "clicks",
+        "observed": 100,
+        "weekday_median": 100.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 30.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-02",
+        "metric": "impressions",
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      }
+    ],
+    "alerts": 1,
+    "scored_cells": 14,
+    "total_cells": 14,
+    "scored_fraction": 1.0,
+    "automatic_alerts_authorized": false,
+    "weekly": {
+      "profile": "weekly_mad_v1",
+      "observations": [
+        {
+          "metric": "clicks",
+          "start": "2026-10-27",
+          "end": "2026-11-02",
+          "observed": 600,
+          "expected": 700.0,
+          "training_weekly_median": 700.0,
+          "mad": 0.0,
+          "relative_scaled_mad": 0.0,
+          "delta": -100.0,
+          "threshold": 210.0,
+          "state": "within_threshold",
+          "reason": "inside_fixed_weekly_threshold"
+        },
+        {
+          "metric": "impressions",
+          "start": "2026-10-27",
+          "end": "2026-11-02",
+          "observed": 7000,
+          "expected": 7000.0,
+          "training_weekly_median": 7000.0,
+          "mad": 0.0,
+          "relative_scaled_mad": 0.0,
+          "delta": 0.0,
+          "threshold": 2100.0,
+          "state": "within_threshold",
+          "reason": "inside_fixed_weekly_threshold"
+        }
+      ],
+      "scored_cells": 2,
+      "total_cells": 2,
+      "alerts": 0
+    },
+    "thresholds": {
+      "weeks": 8,
+      "minimum_center": 20,
+      "maximum_relative_scaled_mad": 0.2,
+      "relative_floor": 0.3,
+      "sigma_multiplier": 4.0
+    }
+  },
+  "meta": {
+    "version": "0.18.0",
+    "complete": false,
+    "truncated": false,
+    "request_count": 0,
+    "limitations": [
+      "Experimental eight-week weekday median/MAD; no holdout adaptation.",
+      "High relative baseline variability causes abstention, not a clean result.",
+      "Weekly totals use eight disjoint training weeks and one full holdout week.",
+      "No imputation, sequential testing, p-values or independence claim.",
+      "No real-site calibration, trend adjustment, causality or automated alerts."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

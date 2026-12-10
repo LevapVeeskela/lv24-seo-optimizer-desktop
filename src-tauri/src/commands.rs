@@ -1318,6 +1318,21 @@ pub async fn cli_run(
     };
     let location = paths::locate_engine(&app)?;
     let write_secret = state.inner().write_secret();
+    if command == CliCommandId::RobustAnomalies {
+        // Recheck the actual selected engine, not a stale webview declaration.
+        let probe = cli::probe_version(&location, write_secret).await?;
+        if !version_at_least(&probe.version, MIN_ENGINE_VERSION)
+            || !probe
+                .features
+                .as_ref()
+                .is_some_and(|ids| ids.iter().any(|id| id == "report.weekly_anomaly.v1"))
+        {
+            return Err(AppError::new(
+                "ENGINE_CAPABILITY",
+                "engine does not declare weekly anomaly analysis",
+            ));
+        }
+    }
     let result = match run_id.as_deref() {
         // A run id is the webview's cancellation handle. It is only accepted
         // for long local jobs (`CliCommandId::cancellable`); a short read keeps

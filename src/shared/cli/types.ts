@@ -10,6 +10,7 @@ export const CLI_COMMAND_IDS = [
   "report_weekly",
   "report_diff",
   "content_decay",
+  "robust_anomalies",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -84,6 +85,7 @@ export interface CliArgs {
   head?: string;
   previousCollection?: string;
   currentCollection?: string;
+  anomalyTrend?: boolean;
   start?: string;
   maxUrls?: number;
   /** Crawl only: opt in to bounded recovered markup observations. */
