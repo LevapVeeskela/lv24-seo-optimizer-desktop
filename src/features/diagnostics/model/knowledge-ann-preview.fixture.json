@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "knowledge_sign_sketch_v1",
+    "manifest_sha256": "65b7590d154c6818f21dc78a6812a15b5ec369eb9535d59a48c3defb65b780d6",
+    "model": "mock",
+    "dimensions": 2,
+    "node_count": 25,
+    "artifact_sha256": "b2098605fc41738fccd8bb3e7ce4216dbfa544ab1d5f08bba0740a0e5b710029",
+    "artifact_bytes": 3806,
+    "created": false,
+    "model_promotion_authorized": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 25,
+    "request_count": 0,
+    "truncated": false,
+    "limitations": [
+      "Offline deterministic signatures of verified vector bytes; no model calls.",
+      "Retain the preview digest from a trusted build; hash is not authentication.",
+      "Source currentness is optional; no SEO relevance or speed promotion."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

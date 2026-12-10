@@ -6,8 +6,8 @@ const count=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v
 const ident=(v:unknown):v is string=>typeof v==="string"&&NODE_TYPES.some(t=>v.startsWith(t+":")&&sha(v.slice(t.length+1)));
 const relations:Record<string,string[]>={observed_page_snapshot:["crawl_run","page","stored_crawl_observation"],rule_observation:["page","finding","stored_crawl_observation"],canonical_declared:["page","page","stored_crawl_observation"],shares_local_issue_identity:["finding","issue","current_local_state"],shares_local_task_identity:["finding","task","current_local_state"],recorded_issue_resolution:["resolution_receipt","issue","historical_local_receipt"],recorded_task_verification:["resolution_receipt","task","historical_local_receipt"],receipt_uses_run:["resolution_receipt","crawl_run","historical_local_receipt"]};
 const run=(v:unknown)=>record(v)&&count(v.id)&&v.id>0&&sha(v.sha256)&&typeof v.scope_complete==="boolean";
-export function parseKnowledge(data:unknown,meta:unknown,manifest:string,mode:KnowledgeMode,model:string){
-  if(!record(data)||!record(meta)||!sha(manifest)||data.manifest_sha256!==manifest||
+export function parseKnowledge(data:unknown,meta:unknown,manifest:string,mode:KnowledgeMode,model:string,artifactSha?:string){
+  if((artifactSha!==undefined&&mode!=="ann")||!record(data)||!record(meta)||!sha(manifest)||data.manifest_sha256!==manifest||
     data.profile!=="multi_graph_global_bm25_v1"||data.execution_authorized!==false||data.site_wide_complete!==false||
     !Array.isArray(data.graphs)||data.graphs.length<2||data.graphs.length>8||
     !count(data.candidate_nodes)||data.candidate_nodes>4096||!count(meta.total)||meta.total>data.candidate_nodes||
@@ -32,7 +32,8 @@ export function parseKnowledge(data:unknown,meta:unknown,manifest:string,mode:Kn
     if(data.vector_cache!==undefined&&(data.vector_cache!=="verified"||data.compatibility_probes!==graphs.size||!count(data.vector_bytes)||data.vector_bytes>32000000))return null;
     if(mode==="ann"){
       if(data.vector_cache!=="verified"||!record(data.ann)||data.ann.candidate_budget!==64||
-        data.ann.exact_scores!==Math.min(nodes,64)||data.ann.approximate!==(nodes>64)||data.ann.persistent_index!==false)return null;
+        data.ann.exact_scores!==Math.min(nodes,64)||data.ann.approximate!==(nodes>64)||data.ann.persistent_index!==(artifactSha!==undefined)||
+        (artifactSha!==undefined?(!sha(artifactSha)||data.ann.artifact_sha256!==artifactSha):data.ann.artifact_sha256!==undefined))return null;
     }else if(data.ann!==undefined)return null;
   }
   const seen=new Set<string>();
@@ -60,4 +61,16 @@ export function parseKnowledge(data:unknown,meta:unknown,manifest:string,mode:Kn
   if(omitted!==data.omitted_incident_edges||meta.truncated!==(meta.total>hits.length||omitted>0||[...graphs.values()].some(g=>g.partial)))return null;
   return {hits,nodes,total:meta.total,graphs:[...graphs.entries()],omitted,requests:meta.request_count,
     approximate:mode==="ann"&&nodes>64};
+}
+
+export function parseAnnReceipt(data:unknown,meta:unknown,manifest:string,model:string,created:boolean,expected?:string){
+  if(!record(data)||!record(meta)||!sha(manifest)||data.profile!=="knowledge_sign_sketch_v1"||
+    data.manifest_sha256!==manifest||data.model!==model||data.created!==created||
+    data.model_promotion_authorized!==false||!sha(data.artifact_sha256)||
+    (expected!==undefined&&data.artifact_sha256!==expected)||
+    !count(data.artifact_bytes)||data.artifact_bytes<1||data.artifact_bytes>3000000||
+    !count(data.dimensions)||data.dimensions<2||data.dimensions>1024||
+    !count(data.node_count)||data.node_count<1||data.node_count>4096||
+    meta.request_count!==0||meta.total!==data.node_count||typeof meta.truncated!=="boolean")return null;
+  return {sha:data.artifact_sha256,bytes:data.artifact_bytes,nodes:data.node_count,dimensions:data.dimensions,created};
 }

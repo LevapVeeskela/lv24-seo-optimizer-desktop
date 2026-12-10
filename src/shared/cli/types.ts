@@ -16,6 +16,8 @@ export const CLI_COMMAND_IDS = [
   "agent_consilium",
   "experiment_status",
   "knowledge_search",
+  "knowledge_ann_preview",
+  "knowledge_ann_create",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -106,6 +108,8 @@ export interface CliArgs {
   knowledgeDir?: string;
   manifestName?: string;
   manifestSha256?: string;
+  annName?: string;
+  annSha256?: string;
   knowledgeQuery?: string;
   knowledgeMode?: "lexical" | "cosine" | "hybrid" | "ann";
   embeddingModel?: string;
