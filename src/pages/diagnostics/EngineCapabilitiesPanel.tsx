@@ -9,6 +9,8 @@ const FEATURES = [
   "crawl.adaptive_batches.v1",
   "report.weekly_anomaly.v1",
   "report.ctr_pooled_history.v1",
+  "report.evidence_graph.v1",
+  "report.render_parity.v1",
   "report.knowledge_index.v1",
   "report.knowledge_search.v1",
   "report.knowledge_vectors.v1",

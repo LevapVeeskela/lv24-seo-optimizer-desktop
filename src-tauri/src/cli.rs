@@ -68,6 +68,7 @@ pub enum CliCommandId {
     ReportDiff,
     ContentDecay,
     RobustAnomalies,
+    EvidenceGraph,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -186,6 +187,7 @@ impl CliCommandId {
             "report_diff" => Ok(Self::ReportDiff),
             "content_decay" => Ok(Self::ContentDecay),
             "robust_anomalies" => Ok(Self::RobustAnomalies),
+            "evidence_graph" => Ok(Self::EvidenceGraph),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -268,6 +270,7 @@ impl CliCommandId {
             Self::ReportDiff => "report_diff",
             Self::ContentDecay => "content_decay",
             Self::RobustAnomalies => "robust_anomalies",
+            Self::EvidenceGraph => "evidence_graph",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -357,6 +360,7 @@ impl CliCommandId {
                 | Self::ReportDiff
                 | Self::ContentDecay
                 | Self::RobustAnomalies
+                | Self::EvidenceGraph
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -430,6 +434,7 @@ impl CliCommandId {
             | Self::ReportDiff
             | Self::ContentDecay
                 | Self::RobustAnomalies
+                | Self::EvidenceGraph
             | Self::BackupCreate
             | Self::SitemapSubmit
             | Self::IndexNowSubmit
@@ -511,6 +516,9 @@ pub struct CliArgs {
     pub previous_collection: Option<String>,
     pub current_collection: Option<String>,
     pub anomaly_trend: Option<bool>,
+    pub previous_run: Option<u64>,
+    pub current_run: Option<u64>,
+    pub graph_depth: Option<u32>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     pub observations: Option<bool>,
@@ -836,6 +844,22 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::EvidenceGraph => vec![
+            "report".into(),
+            "evidence-graph".into(),
+            "--previous-run".into(),
+            graph_run_id(args.previous_run)?.to_string(),
+            "--current-run".into(),
+            graph_run_id(args.current_run)?.to_string(),
+            "--url".into(),
+            graph_url(args.url.as_deref())?.into(),
+            "--depth".into(),
+            args.graph_depth.unwrap_or(1).to_string(),
+            "--limit".into(),
+            "30".into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::RobustAnomalies => {
             let mut argv = vec![
                 "report".into(),
@@ -1682,6 +1706,9 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("previousCollection", args.previous_collection.is_some());
     add("currentCollection", args.current_collection.is_some());
     add("anomalyTrend", args.anomaly_trend.is_some());
+    add("previousRun", args.previous_run.is_some());
+    add("currentRun", args.current_run.is_some());
+    add("graphDepth", args.graph_depth.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("observations", args.observations.is_some());
@@ -1839,6 +1866,11 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     if command != CliCommandId::RobustAnomalies && args.anomaly_trend.is_some() {
         return reject("anomalyTrend");
     }
+    if command != CliCommandId::EvidenceGraph
+        && (args.previous_run.is_some() || args.current_run.is_some() || args.graph_depth.is_some())
+    {
+        return reject("graph arguments");
+    }
     // The per-URL list and the sitemap-source switch belong to `bing_submit`.
     // A single top-level guard keeps every other arm from silently ignoring
     // them as the command surface grows.
@@ -1867,6 +1899,18 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::EvidenceGraph => {
+            reject_unexpected_args(
+                command,
+                args,
+                &["previousRun", "currentRun", "url", "graphDepth"],
+            )?;
+            if graph_run_id(args.previous_run)? == graph_run_id(args.current_run)? {
+                return reject("identical run IDs");
+            }
+            graph_url(args.url.as_deref())?;
+            validate_range(args.graph_depth.unwrap_or(1), 0, 3, "graphDepth")?;
+        }
         CliCommandId::RobustAnomalies => {
             reject_unexpected_args(
                 command,
@@ -2961,6 +3005,20 @@ fn is_iso_date(value: &str) -> bool {
         _ => return false,
     };
     (1..=days).contains(&day)
+}
+
+fn graph_run_id(value: Option<u64>) -> AppResult<u64> {
+    value
+        .filter(|v| (1..=9_007_199_254_740_991).contains(v))
+        .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "expected positive safe integer run ID"))
+}
+
+fn graph_url(value: Option<&str>) -> AppResult<&str> {
+    let raw = required_arg(value, "url")?;
+    if raw != raw.trim() || raw.contains('#') || raw.contains('\\') {
+        return Err(AppError::new("INVALID_ARGUMENT", "ambiguous graph URL"));
+    }
+    validate_http_url(raw, "graph URL")
 }
 
 fn validate_url(value: &str) -> AppResult<&str> {
@@ -4604,6 +4662,53 @@ pub async fn probe_version(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn evidence_graph_fixed_read_only_argv() {
+        let c = CliCommandId::parse("evidence_graph").unwrap();
+        assert!(c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let mut args = CliArgs {
+            previous_run: Some(1),
+            current_run: Some(2),
+            graph_depth: Some(2),
+            url: Some("https://example.com/a".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(c, &args).unwrap(),
+            vec![
+                "report",
+                "evidence-graph",
+                "--previous-run",
+                "1",
+                "--current-run",
+                "2",
+                "--url",
+                "https://example.com/a",
+                "--depth",
+                "2",
+                "--limit",
+                "30",
+                "--strict",
+                "--json"
+            ]
+        );
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        args.allow_write = Some(false);
+        assert!(build_argv(c, &args).is_err());
+        args.allow_write = None;
+        args.graph_depth = Some(4);
+        assert!(build_argv(c, &args).is_err());
+        args.graph_depth = None;
+        args.current_run = Some(1);
+        assert!(build_argv(c, &args).is_err());
+        args.current_run = Some(9_007_199_254_740_992);
+        assert!(build_argv(c, &args).is_err());
+        args.current_run = Some(2);
+        args.url = Some("https://example.com/a#x".into());
+        assert!(build_argv(c, &args).is_err());
+    }
 
     #[test]
     fn robust_anomalies_fixed_read_only_argv() {

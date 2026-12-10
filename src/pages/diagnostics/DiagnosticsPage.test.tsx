@@ -82,6 +82,15 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.weekly_anomaly.v1"])).toContain("The selected engine does not declare this interface");
   });
 
+  it("gates the evidence graph on the declared interface", () => {
+    expect(renderPage()).toContain("The selected engine does not declare the evidence graph interface");
+    const enabled = renderPage(false, ["report.evidence_graph.v1"]);
+    expect(enabled).not.toContain("The selected engine does not declare the evidence graph interface");
+    expect(enabled).toContain("Previous crawl run ID");
+    expect(enabled).toContain("Inspect graph");
+    expect(renderPage(true, ["report.evidence_graph.v1"])).toContain("The selected engine does not declare the evidence graph interface");
+  });
+
   it("has no write action on the diagnostics page", () => {
     const html = renderPage();
     expect(html).not.toContain("allowWrite");

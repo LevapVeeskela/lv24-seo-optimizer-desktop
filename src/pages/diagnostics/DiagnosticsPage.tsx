@@ -20,6 +20,7 @@ import { Card } from "@/shared/ui/Card";
 import { Notice } from "@/shared/ui/Notice";
 import { Tabs } from "@/shared/ui/Tabs";
 import { RobustAnomalyPanel } from "@/features/diagnostics/ui/RobustAnomalyPanel";
+import { EvidenceGraphPanel } from "@/features/diagnostics/ui/EvidenceGraphPanel";
 import { EngineCapabilitiesPanel } from "./EngineCapabilitiesPanel";
 
 /**
@@ -107,6 +108,7 @@ export function DiagnosticsPage() {
             { id: "regression", label: t("diagnostics.regression.tab"), content: <RegressionPanel /> },
             { id: "aeo", label: t("diagnostics.tab.aeo"), content: <AeoPanel /> },
             { id: "anomalies", label: t("diagnostics.anomaly.tab"), content: <RobustAnomalyPanel /> },
+            { id: "evidence-graph", label: t("diagnostics.graph.tab"), content: <EvidenceGraphPanel /> },
             { id: "capabilities", label: t("diagnostics.capabilities.tab"), content: <EngineCapabilitiesPanel /> },
           ]}
         />
