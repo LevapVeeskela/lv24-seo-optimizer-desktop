@@ -26,3 +26,41 @@ describe("experiment status from actual CLI responses",()=>{
     expect(parse(completed.data,false)).toBeNull();
   });
 });
+
+import { parseExperimentDecision } from "./experimentStatus";
+import completedPreview from "./experiment-decision-completed-preview.fixture.json";
+import completedRecorded from "./experiment-decision-completed-recorded.fixture.json";
+import cancelledPreview from "./experiment-decision-cancelled-preview.fixture.json";
+import cancelledRecorded from "./experiment-decision-cancelled-recorded.fixture.json";
+
+describe("actual CLI terminal decision receipts",()=>{
+  it("binds preview and recorded decisions to protocol, reason and all result digests",()=>{
+    for(const [preview,recorded,decision,reason] of [
+      [completedPreview,completedRecorded,"completed","review_finished"],
+      [cancelledPreview,cancelledRecorded,"cancelled","data_unavailable"],
+    ] as const){
+      const d=preview.data,results=d.result_sha256s;
+      const p=parseExperimentDecision(d,preview.meta,d.protocol_sha256,decision,reason,results,false);
+      expect(p?.recorded).toBe(false);
+      expect(p?.created).toBe(false);
+      const r=parseExperimentDecision(recorded.data,recorded.meta,d.protocol_sha256,decision,reason,results,true,p?.digest);
+      expect(r?.recorded).toBe(true);
+      expect(r?.created).toBe(true);
+      expect(r?.digest).toBe(p?.digest);
+    }
+  });
+  it("rejects stale inventory, digest drift and execution authority",()=>{
+    const d=completedPreview.data,m=completedPreview.meta,results=d.result_sha256s;
+    const parse=(data:unknown=d,meta:unknown=m)=>parseExperimentDecision(data,meta,d.protocol_sha256,"completed","review_finished",results,false);
+    expect(parse({...d,result_sha256s:results.slice(0,1)})).toBeNull();
+    expect(parse({...d,result_sha256s:[...results].reverse()})).toBeNull();
+    expect(parse({...d,automatic_actions_authorized:true})).toBeNull();
+    expect(parse({...d,trusted_timestamp:true})).toBeNull();
+    expect(parse({...d,created:true})).toBeNull();
+    expect(parse({...d,recorded:true})).toBeNull();
+    expect(parse({...d,artifact_name:"other.json"})).toBeNull();
+    expect(parse({...d,reason:"protocol_error"})).toBeNull();
+    expect(parse(d,{...m,request_count:1})).toBeNull();
+    expect(parseExperimentDecision(completedRecorded.data,completedRecorded.meta,d.protocol_sha256,"completed","review_finished",results,true,"0".repeat(64))).toBeNull();
+  });
+});
