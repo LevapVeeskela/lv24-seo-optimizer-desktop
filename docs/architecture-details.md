@@ -596,3 +596,26 @@ The evaluation panel requires a registered protocol, three distinct stored GSC c
 ### Explicit cloud consilium (W7)
 
 The consilium defaults to local loopback. If the engine additionally declares report.agent_cloud_adapters.v1, planner and reviewer can independently select local, OpenAI, Groq or Mistral. The Rust shell validates provider/model identities and local ports; fixed cloud ports cannot be overridden. No custom URL, API key, tool or consent flag is accepted from the webview. Every cloud invocation requires native confirmation of models, snapshot digests and possible charges. The child inherits only the selected cloud review API keys (LV24_SEO_OPENAI_API_KEY, LV24_SEO_GROQ_API_KEY, LV24_SEO_MISTRAL_API_KEY); these keys are excluded from general inheritance, argv and UI. Configure them in the desktop process environment. Backend preflights credentials, restricts cloud endpoints and sends only bounded typed evidence without URLs or task content; token reporting is not a hard monetary quota. Parser binds both agent identities and cloud call count, preserves abstention and disagreement, and never authorizes execution. Two actual synthetic CLI fixtures use mocked transports for local/Mistral and OpenAI/Groq; no live cloud model compatibility, cost or native dialog qualification claimed.
+
+### Protocol draft editor (W7)
+
+The local editor forms version-1 protocol JSON from explicit hypothesis, dataset fingerprint,
+start date, fixed window length, thresholds and tab-separated matched URLs. It does not
+choose cohorts, infer a minimum detectable effect, or claim pre-registration.
+The UI previews exact UTF-8 bytes and their digest. The native shell verifies size,
+draft shape and SHA-256, rechecks native directory approval, and requires a separate
+native confirmation. A private staged file is hard-linked under the derived
+draft-SHA256.json name without replacing any existing file; unsupported hard links fail closed.
+Successful receipt populates the existing registration form. Backend remains authoritative
+for all semantic validation and registration; no network, causal claim or intervention
+authorization. The directory is assumed trusted and not concurrently replaced.
+The editor uses an explicit dataset SHA-256 and TSV pairs, not automatic cohort selection.
+
+Offline interoperability: scripts/qualify-experiment-cycle.py.txt uses the actual TypeScript
+serializer with Node's type stripping and Backend's synthetic GSC fixture via the actual CLI.
+Run it with Backend's test environment and PYTHONPATH including its src and tests/unit;
+pass the Desktop checkout directory as the sole argument.
+The 20-pair fixture produced a 2429-byte draft, exact-byte registration, a passing
+nominal power screen, effect +5 clicks/page/day, a hash-bound result and a completed
+terminal decision with unchanged SQLite bytes. This is cross-runtime contract evidence,
+not a native WebView interaction, real-site or causal qualification.
