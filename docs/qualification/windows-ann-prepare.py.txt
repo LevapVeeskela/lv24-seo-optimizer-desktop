@@ -1,0 +1,51 @@
+import hashlib,json,pathlib,subprocess,socket,time,sys
+import httpx
+from test_evidence_graph import A,B,fixture
+from lv24_seo.analysis.knowledge_index import build_knowledge_index
+from lv24_seo.analysis.knowledge_vectors import build_vectors
+from lv24_seo.analysis.multi_graph import search_graphs
+root=pathlib.Path(sys.argv[1]);exe=pathlib.Path(sys.argv[2]);model=pathlib.Path(sys.argv[3])
+root.mkdir(); port=18132; alias="w8-qwen-embedding"
+def sha(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+assert sha(model)=="06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+with socket.socket() as s:
+    s.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1);s.bind(("127.0.0.1",port))
+with (root/"server.log").open("xb") as log:
+    proc=subprocess.Popen([str(exe),"-m",str(model),"--host","127.0.0.1","--port",str(port),"--alias",alias,"-c","4096","-np","1","-t","4","--device","none","-ngl","0","--embedding","--pooling","last"],stdout=log,stderr=log,cwd=exe.parent)
+    try:
+        with httpx.Client(trust_env=False,timeout=2) as c:
+            end=time.monotonic()+90
+            while True:
+                if proc.poll() is not None or time.monotonic()>end:raise RuntimeError("model startup failed")
+                try:
+                    if c.get(f"http://127.0.0.1:{port}/health").status_code==200:break
+                except httpx.HTTPError:pass
+                time.sleep(.25)
+        knowledge=root/"knowledge";knowledge.mkdir()
+        db,ids,_,_=fixture(knowledge);entries=[]
+        for name,url in (("a",A),("b",B)):
+            index=knowledge/(name+".sqlite3")
+            digest=build_knowledge_index(db,*ids,url,index=index)["data"]["graph_sha256"]
+            build_knowledge_index(db,*ids,url,index=index,allow_write=True,expected_sha256=digest)
+            out=knowledge/(name+".json")
+            vec=build_vectors(index,out,graph_sha256=digest,model=alias,port=port,allow_write=True)
+            entries.append({"file":index.name,"graph_sha256":digest,"vector_file":out.name,"vector_sha256":vec["data"]["vector_sha256"]})
+        manifest=knowledge/"manifest.json";manifest.write_text(json.dumps({"version":2,"graphs":entries}),encoding="utf-8")
+        ms=sha(manifest)
+        reference=search_graphs(manifest,"noindex",manifest_sha256=ms,model=alias,port=port,limit=10,ann_candidates=64,strict=True)
+        before={p.name:sha(p) for p in knowledge.iterdir() if p.is_file()}
+        ready={"directory":str(knowledge),"manifest_sha256":ms,"model":alias,"port":port,"before":before,"reference":reference,"runtime_sha256":sha(exe),"model_sha256":sha(model)}
+        (root/"ready.json").write_text(json.dumps(ready),encoding="utf-8")
+        print("READY",ms,reference["meta"]["request_count"],flush=True)
+        # Explicit short lease; no indefinite process left behind.
+        end=time.monotonic()+180
+        while time.monotonic()<end and not (root/"stop").exists():
+            if proc.poll() is not None:raise RuntimeError("server exited")
+            time.sleep(.25)
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:proc.wait(5)
+            except subprocess.TimeoutExpired:proc.kill();proc.wait(5)
+print("OWNED_SERVER_STOPPED",flush=True)
