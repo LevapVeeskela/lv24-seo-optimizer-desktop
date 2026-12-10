@@ -1,0 +1,358 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "weekday_adaptive_mad_experimental_v4",
+    "dataset_id": "15ba02cf05035be8a627ea3f454c4f08474ce42a878c58fa18f4586ed691cede",
+    "training": {
+      "collection_id": "9e5c5f2ae6f3a40b22dbe855845185d9635999500786861e09b72391b751edaf",
+      "start": "2026-09-01",
+      "end": "2026-10-26",
+      "coverage": "provider_limited",
+      "fetched_at": "2026-12-01T00:00:00Z"
+    },
+    "holdout": {
+      "collection_id": "16d16e2cc28cf03e3180fadce5f54f2319a2be156c9b232a765532ae497d7b45",
+      "start": "2026-10-27",
+      "end": "2026-11-02",
+      "coverage": "provider_limited",
+      "fetched_at": "2026-12-01T00:00:00Z"
+    },
+    "observations": [
+      {
+        "date": "2026-10-27",
+        "metric": "clicks",
+        "state": "unknown",
+        "reason": "missing_or_capped_evidence"
+      },
+      {
+        "date": "2026-10-27",
+        "metric": "impressions",
+        "state": "unknown",
+        "reason": "missing_or_capped_evidence"
+      },
+      {
+        "date": "2026-10-28",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-28",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-29",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-29",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-30",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-30",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-31",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-10-31",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-01",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-01",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-02",
+        "metric": "clicks",
+        "profile_selection": {
+          "selected": "theil_sen",
+          "validation_folds": 3,
+          "median_mae": 35.0,
+          "trend_mae": 0.0,
+          "trend_wins": 3,
+          "positive_validation_forecasts": true
+        },
+        "expected": 180.0,
+        "weekly_slope": 10.0,
+        "residual_mad": 0.0,
+        "observed": 180,
+        "weekday_median": 135.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 54.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      },
+      {
+        "date": "2026-11-02",
+        "metric": "impressions",
+        "profile_selection": {
+          "selected": "median",
+          "validation_folds": 3,
+          "median_mae": 0.0,
+          "trend_mae": 0.0,
+          "trend_wins": 0,
+          "positive_validation_forecasts": true
+        },
+        "expected": 1000.0,
+        "observed": 1000,
+        "weekday_median": 1000.0,
+        "mad": 0.0,
+        "relative_scaled_mad": 0.0,
+        "delta": 0.0,
+        "threshold": 300.0,
+        "state": "within_threshold",
+        "reason": "inside_fixed_robust_threshold"
+      }
+    ],
+    "alerts": 0,
+    "scored_cells": 12,
+    "total_cells": 14,
+    "scored_fraction": 0.8571428571428571,
+    "automatic_alerts_authorized": false,
+    "weekly": {
+      "profile": "weekly_adaptive_mad_v1",
+      "observations": [
+        {
+          "metric": "clicks",
+          "start": "2026-10-27",
+          "end": "2026-11-02",
+          "state": "unknown",
+          "reason": "missing_or_capped_evidence"
+        },
+        {
+          "metric": "impressions",
+          "start": "2026-10-27",
+          "end": "2026-11-02",
+          "state": "unknown",
+          "reason": "missing_or_capped_evidence"
+        }
+      ],
+      "scored_cells": 0,
+      "total_cells": 2,
+      "alerts": 0
+    },
+    "selection_policy": {
+      "profile": "training_rolling_origin_v1",
+      "folds": 3,
+      "minimum_relative_mae_improvement": 0.2,
+      "minimum_trend_wins": 2,
+      "model_promotion_authorized": false
+    },
+    "thresholds": {
+      "weeks": 8,
+      "minimum_center": 20,
+      "maximum_relative_scaled_mad": 0.2,
+      "relative_floor": 0.3,
+      "sigma_multiplier": 4.0
+    }
+  },
+  "meta": {
+    "version": "0.18.0",
+    "complete": false,
+    "truncated": true,
+    "request_count": 0,
+    "limitations": [
+      "Experimental training-only rolling-origin median versus Theil-Sen selection.",
+      "High relative baseline variability causes abstention, not a clean result.",
+      "Three training folds are not independent calibration or model promotion.",
+      "Holdout values never select the profile; no post-hoc fallback.",
+      "Weekly totals use eight disjoint training weeks and one full holdout week.",
+      "No imputation, sequential testing, p-values or independence claim.",
+      "Linear trend extrapolation can fail at regime changes.",
+      "No real-site calibration, causality or automated alerts."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

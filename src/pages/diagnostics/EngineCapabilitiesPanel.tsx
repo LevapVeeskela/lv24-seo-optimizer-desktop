@@ -8,6 +8,7 @@ const FEATURES = [
   "crawl.parallel_batches.v1",
   "crawl.adaptive_batches.v1",
   "report.weekly_anomaly.v1",
+  "report.adaptive_anomaly.v1",
   "report.ctr_pooled_history.v1",
   "report.evidence_graph.v1",
   "report.action_plan.v1",
