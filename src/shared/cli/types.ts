@@ -20,6 +20,8 @@ export const CLI_COMMAND_IDS = [
   "experiment_register_preview",
   "experiment_register_record",
   "experiment_power",
+  "experiment_evaluation_preview",
+  "experiment_evaluation_archive",
   "knowledge_search",
   "knowledge_ann_preview",
   "knowledge_ann_create",
@@ -119,6 +121,9 @@ export interface CliArgs {
   pairSd?: number;
   targetPower?: number;
   designEffect?: number;
+  experimentCollections?: string[];
+  experimentConfounders?: string[];
+  experimentResultSha256?: string;
   knowledgeDir?: string;
   manifestName?: string;
   manifestSha256?: string;

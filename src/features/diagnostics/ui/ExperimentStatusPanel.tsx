@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
+import { ExperimentEvaluationPanel } from "./ExperimentEvaluationPanel";
 import { ExperimentPreparationPanel } from "./ExperimentPreparationPanel";
 import { parseExperimentStatus, parseExperimentDecision, type ExperimentReason } from "../model/experimentStatus";
 
@@ -93,6 +94,7 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
         <dt>{t("diagnostics.experiment.terminal")}</dt><dd>{status.terminal?status.terminal.decision+" / "+status.terminal.reason:"—"}</dd>
         {status.terminal&&<><dt>SHA-256</dt><dd><code>{status.terminal.digest}</code></dd></>}
       </dl>
+      {!status.terminal&&<ExperimentEvaluationPanel key={JSON.stringify([archive,protocol,engine.status?.configPath])} archive={archive} protocol={protocol} busy={busy} setBusy={setBusy} onArchived={async()=>{setDecisionResult(null);const value=await cliRun("experiment_status",{args:{experimentArchive:archive,protocolSha256:protocol}});setResult({archive,protocol,value});}}/>}
       <h4>{t("diagnostics.experiment.results")} ({status.results.length})</h4>
       {status.results.map(row=><details key={row.digest}>
         <summary>{row.verdict} · {row.digest.slice(0,12)}</summary>

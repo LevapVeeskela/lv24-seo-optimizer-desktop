@@ -77,6 +77,8 @@ pub enum CliCommandId {
     ExperimentRegisterPreview,
     ExperimentRegisterRecord,
     ExperimentPower,
+    ExperimentEvaluationPreview,
+    ExperimentEvaluationArchive,
     KnowledgeSearch,
     KnowledgeAnnPreview,
     KnowledgeAnnCreate,
@@ -207,6 +209,8 @@ impl CliCommandId {
             "experiment_register_preview" => Ok(Self::ExperimentRegisterPreview),
             "experiment_register_record" => Ok(Self::ExperimentRegisterRecord),
             "experiment_power" => Ok(Self::ExperimentPower),
+            "experiment_evaluation_preview" => Ok(Self::ExperimentEvaluationPreview),
+            "experiment_evaluation_archive" => Ok(Self::ExperimentEvaluationArchive),
             "knowledge_search" => Ok(Self::KnowledgeSearch),
             "knowledge_ann_preview" => Ok(Self::KnowledgeAnnPreview),
             "knowledge_ann_create" => Ok(Self::KnowledgeAnnCreate),
@@ -301,6 +305,8 @@ impl CliCommandId {
             Self::ExperimentRegisterPreview => "experiment_register_preview",
             Self::ExperimentRegisterRecord => "experiment_register_record",
             Self::ExperimentPower => "experiment_power",
+            Self::ExperimentEvaluationPreview => "experiment_evaluation_preview",
+            Self::ExperimentEvaluationArchive => "experiment_evaluation_archive",
             Self::KnowledgeSearch => "knowledge_search",
             Self::KnowledgeAnnPreview => "knowledge_ann_preview",
             Self::KnowledgeAnnCreate => "knowledge_ann_create",
@@ -396,6 +402,8 @@ impl CliCommandId {
                 | Self::EvidenceGraph
                 | Self::ActionCatalogue
                 | Self::AgentConsilium
+                | Self::ExperimentEvaluationPreview
+                | Self::ExperimentEvaluationArchive
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -449,6 +457,7 @@ impl CliCommandId {
             | Self::ScheduleInstall
             | Self::ExperimentDecisionRecord
             | Self::ExperimentRegisterRecord
+            | Self::ExperimentEvaluationArchive
             | Self::KnowledgeAnnCreate => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
@@ -504,6 +513,8 @@ impl CliCommandId {
             | Self::ExperimentRegisterPreview
             | Self::ExperimentRegisterRecord
             | Self::ExperimentPower
+            | Self::ExperimentEvaluationPreview
+            | Self::ExperimentEvaluationArchive
             | Self::ScheduleInstall
             | Self::BingSitemaps
             | Self::BingIssues
@@ -584,6 +595,9 @@ pub struct CliArgs {
     pub pair_sd: Option<f64>,
     pub target_power: Option<f64>,
     pub design_effect: Option<f64>,
+    pub experiment_collections: Option<Vec<String>>,
+    pub experiment_confounders: Option<Vec<String>>,
+    pub experiment_result_sha256: Option<String>,
     pub knowledge_dir: Option<String>,
     pub manifest_name: Option<String>,
     pub manifest_sha256: Option<String>,
@@ -1109,6 +1123,52 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                 if command == CliCommandId::ExperimentRegisterRecord {
                     argv.push("--allow-write".into());
                 }
+            }
+            argv
+        }
+        CliCommandId::ExperimentEvaluationPreview | CliCommandId::ExperimentEvaluationArchive => {
+            let mut argv = vec![
+                "report".into(),
+                "seo-experiment".into(),
+                "--protocol".into(),
+                archived_experiment_protocol(args)?.display().to_string(),
+                "--protocol-sha256".into(),
+                collection_id(args.protocol_sha256.as_deref())?.into(),
+                "--strict".into(),
+                "--json".into(),
+            ];
+            for (flag, value) in ["--pre1", "--pre2", "--post"]
+                .iter()
+                .zip(args.experiment_collections.as_deref().unwrap_or_default())
+            {
+                argv.extend([(*flag).into(), value.clone()]);
+            }
+            for (flag, value) in [
+                "--concurrent-release",
+                "--algorithm-change",
+                "--tracking-change",
+                "--cohort-interference",
+            ]
+            .iter()
+            .zip(args.experiment_confounders.as_deref().unwrap_or_default())
+            {
+                argv.extend([(*flag).into(), value.clone()]);
+            }
+            if command == CliCommandId::ExperimentEvaluationArchive {
+                argv.extend([
+                    "--archive-dir".into(),
+                    validate_directory_path(
+                        required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                        "experiment archive",
+                    )?
+                    .display()
+                    .to_string(),
+                    "--allow-write".into(),
+                    "--expected-result-sha256".into(),
+                    collection_id(args.experiment_result_sha256.as_deref())?.into(),
+                ]);
+            } else {
+                argv.push("--preview-result".into());
             }
             argv
         }
@@ -2034,6 +2094,18 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("pairSd", args.pair_sd.is_some());
     add("targetPower", args.target_power.is_some());
     add("designEffect", args.design_effect.is_some());
+    add(
+        "experimentCollections",
+        args.experiment_collections.is_some(),
+    );
+    add(
+        "experimentConfounders",
+        args.experiment_confounders.is_some(),
+    );
+    add(
+        "experimentResultSha256",
+        args.experiment_result_sha256.is_some(),
+    );
     add("knowledgeDir", args.knowledge_dir.is_some());
     add("manifestName", args.manifest_name.is_some());
     add("manifestSha256", args.manifest_sha256.is_some());
@@ -2267,6 +2339,15 @@ fn knowledge_ann_path(args: &CliArgs, new_file: bool) -> AppResult<std::path::Pa
     Ok(path)
 }
 
+fn archived_experiment_protocol(args: &CliArgs) -> AppResult<std::path::PathBuf> {
+    let mut copy = args.clone();
+    copy.protocol_name = Some(format!(
+        "protocol-{}.json",
+        collection_id(args.protocol_sha256.as_deref())?
+    ));
+    experiment_protocol_path(&copy)
+}
+
 fn experiment_protocol_path(args: &CliArgs) -> AppResult<std::path::PathBuf> {
     let dir = validate_directory_path(
         required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
@@ -2388,6 +2469,8 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             | CliCommandId::ExperimentRegisterPreview
             | CliCommandId::ExperimentRegisterRecord
             | CliCommandId::ExperimentPower
+            | CliCommandId::ExperimentEvaluationPreview
+            | CliCommandId::ExperimentEvaluationArchive
     ) && (args.experiment_archive.is_some()
         || args.protocol_sha256.is_some()
         || args.experiment_decision.is_some()
@@ -2398,7 +2481,10 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         || args.assumed_effect.is_some()
         || args.pair_sd.is_some()
         || args.target_power.is_some()
-        || args.design_effect.is_some())
+        || args.design_effect.is_some()
+        || args.experiment_collections.is_some()
+        || args.experiment_confounders.is_some()
+        || args.experiment_result_sha256.is_some())
     {
         return reject("experiment archive arguments");
     }
@@ -2627,6 +2713,40 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             reject_unexpected_args(command, args, &allowed)?;
             experiment_protocol_path(args)?;
             collection_id(args.protocol_sha256.as_deref())?;
+        }
+        CliCommandId::ExperimentEvaluationPreview | CliCommandId::ExperimentEvaluationArchive => {
+            reject_unexpected_args(
+                command,
+                args,
+                &[
+                    "experimentArchive",
+                    "protocolSha256",
+                    "experimentCollections",
+                    "experimentConfounders",
+                    "experimentResultSha256",
+                ],
+            )?;
+            archived_experiment_protocol(args)?;
+            let ids = args.experiment_collections.as_deref().unwrap_or_default();
+            let confounders = args.experiment_confounders.as_deref().unwrap_or_default();
+            if ids.len() != 3 || ids.iter().collect::<BTreeSet<_>>().len() != 3 {
+                return reject("three distinct collection IDs required");
+            }
+            for id in ids {
+                collection_id(Some(id))?;
+            }
+            if confounders.len() != 4
+                || confounders
+                    .iter()
+                    .any(|v| !matches!(v.as_str(), "unknown" | "clear" | "present"))
+            {
+                return reject("four explicit confounder attestations required");
+            }
+            if command == CliCommandId::ExperimentEvaluationArchive {
+                collection_id(args.experiment_result_sha256.as_deref())?;
+            } else if args.experiment_result_sha256.is_some() {
+                return reject("preview accepts no result digest");
+            }
         }
         CliCommandId::ExperimentStatus => {
             reject_unexpected_args(command, args, &["experimentArchive", "protocolSha256"])?;
@@ -5467,6 +5587,74 @@ mod tests {
         assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
         args.embedding_model = Some("--allow-cloud-review".into());
         assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn experiment_evaluation_requires_registered_protocol_and_exact_result_digest() {
+        let preview = CliCommandId::ExperimentEvaluationPreview;
+        let archive = CliCommandId::ExperimentEvaluationArchive;
+        assert_eq!(preview.write_kind(), WriteKind::None);
+        assert_eq!(archive.write_kind(), WriteKind::LocalState);
+        assert!(preview.requires_config() && archive.requires_config());
+        let root = tempfile::tempdir().unwrap();
+        let sha = "a".repeat(64);
+        let mut args = CliArgs {
+            experiment_archive: Some(root.path().display().to_string()),
+            protocol_sha256: Some(sha.clone()),
+            experiment_collections: Some(vec!["b".repeat(64), "c".repeat(64), "d".repeat(64)]),
+            experiment_confounders: Some(vec![
+                "unknown".into(),
+                "clear".into(),
+                "present".into(),
+                "unknown".into(),
+            ]),
+            ..Default::default()
+        };
+        assert!(build_argv(preview, &args).is_err());
+        std::fs::write(root.path().join(format!("protocol-{sha}.json")), b"{}").unwrap();
+        let argv = build_argv(preview, &args).unwrap();
+        assert_eq!(&argv[..2], ["report", "seo-experiment"]);
+        assert!(argv.contains(&"--preview-result".into()));
+        assert!(argv.contains(&"--strict".into()));
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(!argv.contains(&"--archive-dir".into()));
+        assert!(build_argv(archive, &args).is_err());
+        args.experiment_result_sha256 = Some("e".repeat(64));
+        assert!(build_argv(preview, &args).is_err());
+        let argv = build_argv(archive, &args).unwrap();
+        assert!(argv.contains(&"--allow-write".into()));
+        assert!(!argv.contains(&"--preview-result".into()));
+        assert!(argv
+            .windows(2)
+            .any(|p| p[0] == "--expected-result-sha256" && p[1] == "e".repeat(64)));
+        assert!(argv
+            .windows(2)
+            .any(|p| p[0] == "--tracking-change" && p[1] == "present"));
+        assert!(build_argv(CliCommandId::ExperimentStatus, &args).is_err());
+        let valid = args.clone();
+        for ids in [
+            vec!["b".repeat(64); 3],
+            vec!["--allow-write".into(); 3],
+            vec!["b".repeat(64)],
+        ] {
+            args.experiment_collections = Some(ids);
+            assert!(build_argv(archive, &args).is_err());
+        }
+        args = valid.clone();
+        args.experiment_confounders = Some(vec!["clear".into(); 3]);
+        assert!(build_argv(archive, &args).is_err());
+        args = valid.clone();
+        args.experiment_confounders = Some(vec!["--allow-write".into(); 4]);
+        assert!(build_argv(archive, &args).is_err());
+        args = valid.clone();
+        args.protocol_name = Some("other.json".into());
+        assert!(build_argv(archive, &args).is_err());
+        args = valid.clone();
+        args.allow_write = Some(true);
+        assert!(build_argv(archive, &args).is_err());
+        args = valid;
+        args.experiment_result_sha256 = Some("wrong".into());
+        assert!(build_argv(archive, &args).is_err());
     }
 
     #[test]

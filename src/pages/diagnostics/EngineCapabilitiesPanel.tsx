@@ -16,6 +16,7 @@ const FEATURES = [
   "report.experiment_decision.v1",
   "report.experiment_archive.v1",
   "report.experiment_power.v1",
+  "report.experiment_result_binding.v1",
   "report.render_parity.v1",
   "report.knowledge_index.v1",
   "report.knowledge_search.v1",
@@ -26,13 +27,10 @@ const FEATURES = [
   "report.multi_graph_cache.v1",
   "report.multi_graph_ann.v1",
   "report.multi_graph_ann_artifact.v1",
-  "report.multi_graph_ann_artifact.v1",
   "report.agent_consensus.v1",
   "report.agent_snapshot_bound.v1",
   "report.agent_mistral.v1",
   "report.agent_typed_context.v1",
-  "report.experiment_archive.v1",
-  "report.experiment_power.v1",
 ] as const;
 
 /** A feature declaration is not a GUI implementation or runtime readiness check. */
