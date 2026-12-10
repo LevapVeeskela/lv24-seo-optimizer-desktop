@@ -1625,6 +1625,7 @@ export const ru: Messages = {
   "diagnostics.experiment.dataset": "SHA-256 набора данных",
   "diagnostics.experiment.draftHint": "Только черновик. Укажите SHA-256 набора данных, фиксированные окна и пары; каждая строка: URL воздействия, табуляция, контрольный URL. До оценки Backend проверяет и регистрирует протокол. Для определённого вердикта нужно не менее 20 наблюдаемых пар.",
   "diagnostics.experiment.draftStart": "Начало первого окна до вмешательства",
+  "diagnostics.experiment.draftStartError": "Введите корректную дату в формате YYYY-MM-DD.",
   "diagnostics.experiment.draftPretrend": "Максимальный предтренд (клики/страница/день)",
   "diagnostics.experiment.draftPairs": "Сопоставленные пары (воздействие TAB контроль)",
   "diagnostics.experiment.draftPreview": "Предпросмотр точного черновика",

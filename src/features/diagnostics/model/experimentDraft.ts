@@ -2,11 +2,15 @@ export const WINDOWS=[7,14,21,28] as const;
 export interface DraftFields {
   hypothesis:string;dataset:string;start:string;days:number;mde:string;pretrend:string;pairs:string;
 }
+/** A locale-independent calendar date; never normalize invalid days or years. */
+export function validDraftStart(value:string):boolean {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith("0000"))return false;
+  const start=new Date(value+"T00:00:00Z");
+  return Number.isFinite(start.getTime())&&start.toISOString().slice(0,10)===value;
+}
 export function buildProtocolDraft(v:DraftFields):string|null {
   if(!v.hypothesis.trim()||Array.from(v.hypothesis).length>2000||!(/^[a-f0-9]{64}$/).test(v.dataset)||
-    !(/^\d{4}-\d{2}-\d{2}$/).test(v.start)||!WINDOWS.some(d=>d===v.days))return null;
-  const start=new Date(v.start+"T00:00:00Z");
-  if(!Number.isFinite(start.getTime())||start.toISOString().slice(0,10)!==v.start||v.start.startsWith("0000"))return null;
+    !validDraftStart(v.start)||!WINDOWS.some(d=>d===v.days))return null;
   const mde=Number(v.mde),max_pretrend=Number(v.pretrend);
   if(!v.mde.trim()||!v.pretrend.trim()||!Number.isFinite(mde)||!Number.isFinite(max_pretrend)||
     mde<=0||mde>1000000||max_pretrend<=0||max_pretrend>mde)return null;

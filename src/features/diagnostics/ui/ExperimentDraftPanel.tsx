@@ -5,7 +5,7 @@ import {Field} from "@/shared/ui/Field";
 import {Input} from "@/shared/ui/Input";
 import {Button} from "@/shared/ui/Button";
 import {Notice} from "@/shared/ui/Notice";
-import {buildProtocolDraft,draftIdentity,matchesDraftReceipt,WINDOWS,type DraftFields} from "../model/experimentDraft";
+import {buildProtocolDraft,draftIdentity,matchesDraftReceipt,validDraftStart,WINDOWS,type DraftFields} from "../model/experimentDraft";
 interface Props {archive:string;busy:boolean;setBusy:(value:boolean)=>void;onSaved:(name:string,sha:string)=>void}
 export function ExperimentDraftPanel({archive,busy,setBusy,onSaved}:Props){
   const {t}=useI18n();
@@ -14,6 +14,7 @@ export function ExperimentDraftPanel({archive,busy,setBusy,onSaved}:Props){
   const [error,setError]=useState(false);
   const [saved,setSaved]=useState(false);
   const content=buildProtocolDraft(fields);
+  const dateError=fields.start!==""&&!validDraftStart(fields.start)?t("diagnostics.experiment.draftStartError"):undefined;
   function update<K extends keyof DraftFields>(key:K,value:DraftFields[K]){
     setFields(old=>({...old,[key]:value}));setPreview(null);setError(false);setSaved(false);
   }
@@ -41,8 +42,10 @@ export function ExperimentDraftPanel({archive,busy,setBusy,onSaved}:Props){
     <Field id="draft-dataset" label={t("diagnostics.experiment.dataset")}>
       <Input id="draft-dataset" value={fields.dataset} maxLength={64} disabled={busy} onChange={e=>update("dataset",e.target.value)}/>
     </Field>
-    <Field id="draft-start" label={t("diagnostics.experiment.draftStart")}>
-      <Input id="draft-start" type="date" value={fields.start} disabled={busy} onChange={e=>update("start",e.target.value)}/>
+    <Field id="draft-start" label={t("diagnostics.experiment.draftStart")} hint="YYYY-MM-DD" error={dateError}>
+      <Input id="draft-start" type="text" placeholder="YYYY-MM-DD" maxLength={10} autoComplete="off"
+        aria-invalid={!!dateError} aria-describedby={dateError?"draft-start-hint draft-start-error":"draft-start-hint"}
+        value={fields.start} disabled={busy} onChange={e=>update("start",e.target.value)}/>
     </Field>
     <Field id="draft-days" label={t("diagnostics.experiment.window")}>
       <select id="draft-days" value={fields.days} disabled={busy} onChange={e=>update("days",Number(e.target.value))}>

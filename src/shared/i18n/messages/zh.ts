@@ -1625,6 +1625,7 @@ export const zh: Messages = {
   "diagnostics.experiment.dataset": "数据集 SHA-256",
   "diagnostics.experiment.draftHint": "仅草稿。输入数据集 SHA-256、固定窗口和配对；每行包含处理 URL、制表符、对照 URL。评估前后端必须验证和注册。明确结论至少需要 20 个已观察配对。",
   "diagnostics.experiment.draftStart": "第一个干预前窗口的起始日",
+  "diagnostics.experiment.draftStartError": "请输入 YYYY-MM-DD 格式的有效日期。",
   "diagnostics.experiment.draftPretrend": "最大前趋势（点击/页面/日）",
   "diagnostics.experiment.draftPairs": "匹配配对（处理 TAB 对照）",
   "diagnostics.experiment.draftPreview": "预览精确草稿",

@@ -1554,6 +1554,7 @@ export const en = {
   "diagnostics.experiment.dataset": "Dataset SHA-256",
   "diagnostics.experiment.draftHint": "Draft only. Enter a dataset SHA-256, fixed windows and pairs; each line is treatment URL, tab, control URL. Backend must validate and register before evaluation. At least 20 observed pairs are required for a conclusive evaluation.",
   "diagnostics.experiment.draftStart": "First pre-window start",
+  "diagnostics.experiment.draftStartError": "Enter a valid date in YYYY-MM-DD format.",
   "diagnostics.experiment.draftPretrend": "Maximum pretrend (clicks/page/day)",
   "diagnostics.experiment.draftPairs": "Matched pairs (treatment TAB control)",
   "diagnostics.experiment.draftPreview": "Preview exact draft",
