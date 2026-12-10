@@ -1310,6 +1310,9 @@ pub async fn cli_run(
         CliCommandId::ExperimentStatus
             | CliCommandId::ExperimentDecisionPreview
             | CliCommandId::ExperimentDecisionRecord
+            | CliCommandId::ExperimentRegisterPreview
+            | CliCommandId::ExperimentRegisterRecord
+            | CliCommandId::ExperimentPower
     ) {
         let path = args
             .experiment_archive
@@ -1352,6 +1355,9 @@ pub async fn cli_run(
         | CliCommandId::ExperimentStatus
         | CliCommandId::ExperimentDecisionPreview
         | CliCommandId::ExperimentDecisionRecord
+        | CliCommandId::ExperimentRegisterPreview
+        | CliCommandId::ExperimentRegisterRecord
+        | CliCommandId::ExperimentPower
         | CliCommandId::KnowledgeSearch
         | CliCommandId::KnowledgeAnnPreview
         | CliCommandId::KnowledgeAnnCreate
@@ -1373,6 +1379,10 @@ pub async fn cli_run(
         CliCommandId::ExperimentDecisionPreview | CliCommandId::ExperimentDecisionRecord => {
             Some("report.experiment_decision.v1")
         }
+        CliCommandId::ExperimentRegisterPreview | CliCommandId::ExperimentRegisterRecord => {
+            Some("report.experiment_archive.v1")
+        }
+        CliCommandId::ExperimentPower => Some("report.experiment_power.v1"),
         CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
         CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
             Some("report.multi_graph_ann_artifact.v1")
@@ -1415,6 +1425,27 @@ pub async fn cli_run(
             return Err(AppError::new(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
+            ));
+        }
+    }
+    if command == CliCommandId::ExperimentRegisterRecord {
+        cli::build_argv(command, &args)?;
+        if run_id.is_some() {
+            return Err(AppError::new(
+                "INVALID_ARGUMENT",
+                "Protocol registration is not cancellable",
+            ));
+        }
+        let approved = app.dialog().message(format!(
+            "Archive exact local protocol bytes? This does not establish a trusted timestamp or authorize an intervention.\n\nArchive: {}\nProtocol file: {}\nProtocol SHA-256: {}",
+            args.experiment_archive.as_deref().unwrap_or(""),
+            args.protocol_name.as_deref().unwrap_or(""),
+            args.protocol_sha256.as_deref().unwrap_or("")
+        )).title("Register experiment protocol").buttons(MessageDialogButtons::OkCancel).blocking_show();
+        if !approved {
+            return Err(AppError::new(
+                "CANCELLED",
+                "Protocol registration cancelled",
             ));
         }
     }

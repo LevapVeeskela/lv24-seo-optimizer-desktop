@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "paired_normal_power_plan_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "metric": "clicks_per_page_day",
+    "declared_pairs": 20,
+    "practical_mde": 2.0,
+    "assumed_effect": 10.0,
+    "assumed_pair_sd": 0.1,
+    "assumed_design_effect": 1.0,
+    "target_power": 0.8,
+    "nominal_power": 1.0,
+    "nominal_half_width": 0.04382612702882907,
+    "required_pairs_for_power": 1,
+    "required_pairs_for_width": 1,
+    "required_pairs": 20,
+    "maximum_protocol_pairs": 200,
+    "reporting_cap": 1000000000,
+    "planning_screen_pass": true,
+    "limitations_reasons": [],
+    "automatic_actions_authorized": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 20,
+    "truncated": false,
+    "request_count": 0,
+    "data_age_days": null,
+    "limitations": [
+      "Normal known-variance approximation for a two-sided 95% lower bound above MDE.",
+      "Pair SD and dependence design effect are assumptions, not estimated by this command.",
+      "Nominal power is not actual bootstrap coverage, causal power or pretrend equivalence.",
+      "All declared pairs must be eligible; no allowance for missing pairs in evaluation.",
+      "No GSC reads, protocol changes, automatic intervention or statistical guarantee."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

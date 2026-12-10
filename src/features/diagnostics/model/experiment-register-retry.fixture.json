@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "local_experiment_protocol_archive_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "artifact_name": "protocol-49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504.json",
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "declared_pairs": 20,
+    "created": false,
+    "registered": true,
+    "trusted_preregistration_timestamp": false,
+    "automatic_actions_authorized": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 20,
+    "request_count": 0,
+    "data_age_days": null,
+    "truncated": false,
+    "limitations": [
+      "Exact bytes archived locally; no trusted timestamp or external attestation.",
+      "Explicit write only, no overwrite, identical retries are idempotent.",
+      "Hypothesis and URL identities may contain sensitive information."
+    ]
+  },
+  "warnings": []
+}

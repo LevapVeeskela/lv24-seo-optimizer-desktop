@@ -74,6 +74,9 @@ pub enum CliCommandId {
     ExperimentStatus,
     ExperimentDecisionPreview,
     ExperimentDecisionRecord,
+    ExperimentRegisterPreview,
+    ExperimentRegisterRecord,
+    ExperimentPower,
     KnowledgeSearch,
     KnowledgeAnnPreview,
     KnowledgeAnnCreate,
@@ -201,6 +204,9 @@ impl CliCommandId {
             "experiment_status" => Ok(Self::ExperimentStatus),
             "experiment_decision_preview" => Ok(Self::ExperimentDecisionPreview),
             "experiment_decision_record" => Ok(Self::ExperimentDecisionRecord),
+            "experiment_register_preview" => Ok(Self::ExperimentRegisterPreview),
+            "experiment_register_record" => Ok(Self::ExperimentRegisterRecord),
+            "experiment_power" => Ok(Self::ExperimentPower),
             "knowledge_search" => Ok(Self::KnowledgeSearch),
             "knowledge_ann_preview" => Ok(Self::KnowledgeAnnPreview),
             "knowledge_ann_create" => Ok(Self::KnowledgeAnnCreate),
@@ -292,6 +298,9 @@ impl CliCommandId {
             Self::ExperimentStatus => "experiment_status",
             Self::ExperimentDecisionPreview => "experiment_decision_preview",
             Self::ExperimentDecisionRecord => "experiment_decision_record",
+            Self::ExperimentRegisterPreview => "experiment_register_preview",
+            Self::ExperimentRegisterRecord => "experiment_register_record",
+            Self::ExperimentPower => "experiment_power",
             Self::KnowledgeSearch => "knowledge_search",
             Self::KnowledgeAnnPreview => "knowledge_ann_preview",
             Self::KnowledgeAnnCreate => "knowledge_ann_create",
@@ -439,6 +448,7 @@ impl CliCommandId {
             | Self::BackupRestore
             | Self::ScheduleInstall
             | Self::ExperimentDecisionRecord
+            | Self::ExperimentRegisterRecord
             | Self::KnowledgeAnnCreate => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
@@ -491,6 +501,9 @@ impl CliCommandId {
             | Self::ExperimentStatus
             | Self::ExperimentDecisionPreview
             | Self::ExperimentDecisionRecord
+            | Self::ExperimentRegisterPreview
+            | Self::ExperimentRegisterRecord
+            | Self::ExperimentPower
             | Self::ScheduleInstall
             | Self::BingSitemaps
             | Self::BingIssues
@@ -566,6 +579,11 @@ pub struct CliArgs {
     pub experiment_reason: Option<String>,
     pub expected_results: Option<Vec<String>>,
     pub decision_sha256: Option<String>,
+    pub protocol_name: Option<String>,
+    pub assumed_effect: Option<f64>,
+    pub pair_sd: Option<f64>,
+    pub target_power: Option<f64>,
+    pub design_effect: Option<f64>,
     pub knowledge_dir: Option<String>,
     pub manifest_name: Option<String>,
     pub manifest_sha256: Option<String>,
@@ -1035,6 +1053,62 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                     collection_id(args.decision_sha256.as_deref())?.into(),
                     "--allow-write".into(),
                 ]);
+            }
+            argv
+        }
+        CliCommandId::ExperimentRegisterPreview
+        | CliCommandId::ExperimentRegisterRecord
+        | CliCommandId::ExperimentPower => {
+            let power = command == CliCommandId::ExperimentPower;
+            let mut argv = vec![
+                "report".into(),
+                if power {
+                    "experiment-power"
+                } else {
+                    "experiment-register"
+                }
+                .into(),
+                "--protocol".into(),
+                experiment_protocol_path(args)?.display().to_string(),
+                "--protocol-sha256".into(),
+                collection_id(args.protocol_sha256.as_deref())?.into(),
+                "--json".into(),
+            ];
+            if power {
+                for (flag, value) in [
+                    (
+                        "--assumed-effect",
+                        experiment_number(args.assumed_effect, -1_000_000., 1_000_000., "effect")?,
+                    ),
+                    (
+                        "--pair-sd",
+                        experiment_number(args.pair_sd, 0.000001, 1_000_000., "SD")?,
+                    ),
+                    (
+                        "--target-power",
+                        experiment_number(args.target_power, 0.5, 0.999, "power")?,
+                    ),
+                    (
+                        "--design-effect",
+                        experiment_number(args.design_effect, 1., 1000., "design effect")?,
+                    ),
+                ] {
+                    argv.push(format!("{flag}={value}"));
+                }
+                argv.push("--strict".into());
+            } else {
+                argv.extend([
+                    "--archive-dir".into(),
+                    validate_directory_path(
+                        required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                        "experiment archive",
+                    )?
+                    .display()
+                    .to_string(),
+                ]);
+                if command == CliCommandId::ExperimentRegisterRecord {
+                    argv.push("--allow-write".into());
+                }
             }
             argv
         }
@@ -1955,6 +2029,11 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("experimentReason", args.experiment_reason.is_some());
     add("expectedResults", args.expected_results.is_some());
     add("decisionSha256", args.decision_sha256.is_some());
+    add("protocolName", args.protocol_name.is_some());
+    add("assumedEffect", args.assumed_effect.is_some());
+    add("pairSd", args.pair_sd.is_some());
+    add("targetPower", args.target_power.is_some());
+    add("designEffect", args.design_effect.is_some());
     add("knowledgeDir", args.knowledge_dir.is_some());
     add("manifestName", args.manifest_name.is_some());
     add("manifestSha256", args.manifest_sha256.is_some());
@@ -2188,6 +2267,55 @@ fn knowledge_ann_path(args: &CliArgs, new_file: bool) -> AppResult<std::path::Pa
     Ok(path)
 }
 
+fn experiment_protocol_path(args: &CliArgs) -> AppResult<std::path::PathBuf> {
+    let dir = validate_directory_path(
+        required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+        "experiment archive",
+    )?;
+    let name = required_arg(args.protocol_name.as_deref(), "protocolName")?;
+    let stem = name.strip_suffix(".json").unwrap_or("");
+    let upper = stem.to_ascii_uppercase();
+    if stem.is_empty()
+        || stem.len() > 100
+        || !stem.as_bytes()[0].is_ascii_alphanumeric()
+        || !stem
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+        || matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (upper.len() == 4
+            && (upper.starts_with("COM") || upper.starts_with("LPT"))
+            && upper.as_bytes()[3].is_ascii_digit())
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "protocol must be a simple JSON filename",
+        ));
+    }
+    let path = dir.join(name);
+    let meta = std::fs::symlink_metadata(&path)
+        .map_err(|_| AppError::new("INVALID_PATH", "protocol unavailable"))?;
+    if !meta.is_file()
+        || meta.file_type().is_symlink()
+        || meta.len() > 2_000_000
+        || std::fs::canonicalize(&path)
+            .ok()
+            .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+            != std::fs::canonicalize(&dir).ok()
+    {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "protocol must be a bounded regular file in approved directory",
+        ));
+    }
+    Ok(path)
+}
+
+fn experiment_number(value: Option<f64>, min: f64, max: f64, label: &str) -> AppResult<f64> {
+    value
+        .filter(|x| x.is_finite() && *x >= min && *x <= max)
+        .ok_or_else(|| AppError::new("INVALID_ARGUMENT", format!("invalid {label}")))
+}
+
 fn collection_id(value: Option<&str>) -> AppResult<&str> {
     let value = required_arg(value, "collection SHA-256")?;
     if value.len() != 64
@@ -2257,12 +2385,20 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         CliCommandId::ExperimentStatus
             | CliCommandId::ExperimentDecisionPreview
             | CliCommandId::ExperimentDecisionRecord
+            | CliCommandId::ExperimentRegisterPreview
+            | CliCommandId::ExperimentRegisterRecord
+            | CliCommandId::ExperimentPower
     ) && (args.experiment_archive.is_some()
         || args.protocol_sha256.is_some()
         || args.experiment_decision.is_some()
         || args.experiment_reason.is_some()
         || args.expected_results.is_some()
-        || args.decision_sha256.is_some())
+        || args.decision_sha256.is_some()
+        || args.protocol_name.is_some()
+        || args.assumed_effect.is_some()
+        || args.pair_sd.is_some()
+        || args.target_power.is_some()
+        || args.design_effect.is_some())
     {
         return reject("experiment archive arguments");
     }
@@ -2476,6 +2612,21 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             } else if args.decision_sha256.is_some() {
                 return reject("preview accepts no decision digest");
             }
+        }
+        CliCommandId::ExperimentRegisterPreview
+        | CliCommandId::ExperimentRegisterRecord
+        | CliCommandId::ExperimentPower => {
+            let mut allowed = vec!["experimentArchive", "protocolSha256", "protocolName"];
+            if command == CliCommandId::ExperimentPower {
+                allowed.extend(["assumedEffect", "pairSd", "targetPower", "designEffect"]);
+                experiment_number(args.assumed_effect, -1_000_000., 1_000_000., "effect")?;
+                experiment_number(args.pair_sd, 0.000001, 1_000_000., "SD")?;
+                experiment_number(args.target_power, 0.5, 0.999, "power")?;
+                experiment_number(args.design_effect, 1., 1000., "design effect")?;
+            }
+            reject_unexpected_args(command, args, &allowed)?;
+            experiment_protocol_path(args)?;
+            collection_id(args.protocol_sha256.as_deref())?;
         }
         CliCommandId::ExperimentStatus => {
             reject_unexpected_args(command, args, &["experimentArchive", "protocolSha256"])?;
@@ -5316,6 +5467,62 @@ mod tests {
         assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
         args.embedding_model = Some("--allow-cloud-review".into());
         assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn experiment_preparation_rejects_untrusted_paths_and_assumptions() {
+        let preview = CliCommandId::ExperimentRegisterPreview;
+        let record = CliCommandId::ExperimentRegisterRecord;
+        let power = CliCommandId::ExperimentPower;
+        assert_eq!(preview.write_kind(), WriteKind::None);
+        assert_eq!(record.write_kind(), WriteKind::LocalState);
+        assert_eq!(power.write_kind(), WriteKind::None);
+        assert!(!record.requires_config() && !power.requires_config());
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("protocol.json"), b"{}").unwrap();
+        let mut args = CliArgs {
+            experiment_archive: Some(root.path().display().to_string()),
+            protocol_name: Some("protocol.json".into()),
+            protocol_sha256: Some("a".repeat(64)),
+            ..Default::default()
+        };
+        let argv = build_argv(preview, &args).unwrap();
+        assert_eq!(&argv[..2], ["report", "experiment-register"]);
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(build_argv(record, &args)
+            .unwrap()
+            .contains(&"--allow-write".into()));
+        for name in [
+            "../protocol.json",
+            "C:/protocol.json",
+            "CON.json",
+            "protocol.txt",
+            "missing.json",
+            "--allow-write",
+        ] {
+            args.protocol_name = Some(name.into());
+            assert!(build_argv(record, &args).is_err(), "{name}");
+        }
+        args.protocol_name = Some("protocol.json".into());
+        assert!(build_argv(power, &args).is_err());
+        args.assumed_effect = Some(-1.0);
+        args.pair_sd = Some(0.3);
+        args.target_power = Some(0.8);
+        args.design_effect = Some(1.0);
+        let argv = build_argv(power, &args).unwrap();
+        assert_eq!(&argv[..2], ["report", "experiment-power"]);
+        assert!(argv.contains(&"--assumed-effect=-1".into()));
+        assert!(argv.contains(&"--strict".into()));
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(build_argv(record, &args).is_err());
+        for invalid in [0.0, f64::INFINITY, f64::NAN, 1_000_001.] {
+            args.pair_sd = Some(invalid);
+            assert!(build_argv(power, &args).is_err());
+        }
+        args.pair_sd = Some(0.3);
+        args.allow_write = Some(true);
+        assert!(build_argv(power, &args).is_err());
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
     }
 
     #[test]
