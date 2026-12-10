@@ -1354,6 +1354,7 @@ pub async fn cli_run(
         CliCommandId::RobustAnomalies => Some("report.weekly_anomaly.v1"),
         CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
+        CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
         CliCommandId::ExperimentStatus => Some("report.experiment_status.v1"),
         CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
         _ => None,
@@ -1381,6 +1382,9 @@ pub async fn cli_run(
                             .all(|f| ids.iter().any(|id| id == f)),
                             _ => false,
                         })
+                    && (command != CliCommandId::AgentConsilium
+                        || (ids.iter().any(|id| id == "report.agent_typed_context.v1")
+                            && ids.iter().any(|id| id == "report.agent_consensus.v1")))
             })
         {
             return Err(AppError::new(

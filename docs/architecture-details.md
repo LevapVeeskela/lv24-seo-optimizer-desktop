@@ -531,6 +531,19 @@ The graph inspector uses a fixed read-only report evidence-graph argv, two expli
 
 The evidence graph inspector can request a read-only action-plan catalogue with the same run pair, root and depth, fixed page limit 30 and action budget 10. Native code rechecks the exact action-plan feature declaration and only allows fixed argv. The UI computes SHA-256 of the displayed graph using canonical JSON (safe integers and ASCII keys), the catalogue and each action; it refuses unsupported representations, missing Web Crypto, mismatches and invalid graph references. Partial evidence remains explicit. The catalogue links back to nodes but cannot select proposals, call LLMs, execute actions or write. Two actual synthetic CLI snapshot pairs (complete exit 0 and incomplete exit 5) are retained for parser tests. No native WebView integration or packaged candidate qualification is implied.
 
+## Local snapshot-bound consilium
+
+The deterministic action catalogue exposes local review only when both the
+graph and catalogue are complete. Native code sends two distinct explicit
+model aliases and validated loopback ports using fixed agent-review argv,
+typed evidence, strict mode and the expected graph/catalogue SHA-256 pair.
+All three capabilities must be declared by a fresh native probe. Cloud
+provider options and writes are refused. The frontend verifies exact
+catalogue and context digests, model identities, selection intersection,
+disputed actions, priority gaps, token accounting and incomplete status.
+Fixtures use actual Backend CLI with mocked HTTP responses, not live inference.
+The user chooses the trusted local endpoints; aliases do not attest weights
+or server implementation. No automatic execution or cloud authorization.
 ## Experiment archive inspection
 
 Diagnostics offers read-only experiment-status with a protocol SHA-256 and exact directory selected through the existing native picker. Native code requires the directory approval and rechecks the capability, sends fixed strict JSON argv without config or write options. The UI validates the returned inventory, counts, verdicts, terminal decision and strict-incomplete state; no result selection or decision mutation. Fixtures come from actual Backend e463def CLI on synthetic registered, evaluated and completed-with-multiple-results archives. No native WebView/package qualification implied. Directory approval is shared with the existing picker, not an unrestricted path grant.

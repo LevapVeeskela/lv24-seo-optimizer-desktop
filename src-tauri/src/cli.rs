@@ -70,6 +70,7 @@ pub enum CliCommandId {
     RobustAnomalies,
     EvidenceGraph,
     ActionCatalogue,
+    AgentConsilium,
     ExperimentStatus,
     KnowledgeSearch,
     Crawl,
@@ -192,6 +193,7 @@ impl CliCommandId {
             "robust_anomalies" => Ok(Self::RobustAnomalies),
             "evidence_graph" => Ok(Self::EvidenceGraph),
             "action_catalogue" => Ok(Self::ActionCatalogue),
+            "agent_consilium" => Ok(Self::AgentConsilium),
             "experiment_status" => Ok(Self::ExperimentStatus),
             "knowledge_search" => Ok(Self::KnowledgeSearch),
             "crawl" => Ok(Self::Crawl),
@@ -278,6 +280,7 @@ impl CliCommandId {
             Self::RobustAnomalies => "robust_anomalies",
             Self::EvidenceGraph => "evidence_graph",
             Self::ActionCatalogue => "action_catalogue",
+            Self::AgentConsilium => "agent_consilium",
             Self::ExperimentStatus => "experiment_status",
             Self::KnowledgeSearch => "knowledge_search",
             Self::Crawl => "crawl",
@@ -371,6 +374,7 @@ impl CliCommandId {
                 | Self::RobustAnomalies
                 | Self::EvidenceGraph
                 | Self::ActionCatalogue
+                | Self::AgentConsilium
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -433,6 +437,7 @@ impl CliCommandId {
         match self {
             Self::Crawl => Duration::from_secs(600),
             Self::KnowledgeSearch => Duration::from_secs(180),
+            Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
             // The Google loopback waits ~180s for consent; keep headroom for a
@@ -533,6 +538,12 @@ pub struct CliArgs {
     pub previous_run: Option<u64>,
     pub current_run: Option<u64>,
     pub graph_depth: Option<u32>,
+    pub planner_model: Option<String>,
+    pub reviewer_model: Option<String>,
+    pub planner_port: Option<u32>,
+    pub reviewer_port: Option<u32>,
+    pub expected_graph_sha256: Option<String>,
+    pub expected_catalogue_sha256: Option<String>,
     pub experiment_archive: Option<String>,
     pub protocol_sha256: Option<String>,
     pub knowledge_dir: Option<String>,
@@ -904,6 +915,41 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             }
             argv
         }
+        CliCommandId::AgentConsilium => vec![
+            "report".into(),
+            "agent-review".into(),
+            "--previous-run".into(),
+            graph_run_id(args.previous_run)?.to_string(),
+            "--current-run".into(),
+            graph_run_id(args.current_run)?.to_string(),
+            "--url".into(),
+            graph_url(args.url.as_deref())?.into(),
+            "--depth".into(),
+            args.graph_depth.unwrap_or(1).to_string(),
+            "--page-limit".into(),
+            "30".into(),
+            "--max-actions".into(),
+            "10".into(),
+            "--planner".into(),
+            review_model(args.planner_model.as_deref())?.into(),
+            "--planner-provider".into(),
+            "local".into(),
+            "--planner-port".into(),
+            review_port(args.planner_port)?.to_string(),
+            "--reviewer".into(),
+            review_model(args.reviewer_model.as_deref())?.into(),
+            "--reviewer-provider".into(),
+            "local".into(),
+            "--reviewer-port".into(),
+            review_port(args.reviewer_port)?.to_string(),
+            "--expected-graph-sha256".into(),
+            collection_id(args.expected_graph_sha256.as_deref())?.into(),
+            "--expected-catalogue-sha256".into(),
+            collection_id(args.expected_catalogue_sha256.as_deref())?.into(),
+            "--evidence-context".into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::ExperimentStatus => vec![
             "report".into(),
             "experiment-status".into(),
@@ -1806,6 +1852,15 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("previousRun", args.previous_run.is_some());
     add("currentRun", args.current_run.is_some());
     add("graphDepth", args.graph_depth.is_some());
+    add("plannerModel", args.planner_model.is_some());
+    add("reviewerModel", args.reviewer_model.is_some());
+    add("plannerPort", args.planner_port.is_some());
+    add("reviewerPort", args.reviewer_port.is_some());
+    add("expectedGraphSha256", args.expected_graph_sha256.is_some());
+    add(
+        "expectedCatalogueSha256",
+        args.expected_catalogue_sha256.is_some(),
+    );
     add("experimentArchive", args.experiment_archive.is_some());
     add("protocolSha256", args.protocol_sha256.is_some());
     add("knowledgeDir", args.knowledge_dir.is_some());
@@ -2025,12 +2080,22 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
     if !matches!(
         command,
-        CliCommandId::EvidenceGraph | CliCommandId::ActionCatalogue
+        CliCommandId::EvidenceGraph | CliCommandId::ActionCatalogue | CliCommandId::AgentConsilium
     ) && (args.previous_run.is_some()
         || args.current_run.is_some()
         || args.graph_depth.is_some())
     {
         return reject("graph arguments");
+    }
+    if command != CliCommandId::AgentConsilium
+        && (args.planner_model.is_some()
+            || args.reviewer_model.is_some()
+            || args.planner_port.is_some()
+            || args.reviewer_port.is_some()
+            || args.expected_graph_sha256.is_some()
+            || args.expected_catalogue_sha256.is_some())
+    {
+        return reject("consilium arguments");
     }
     if command != CliCommandId::ExperimentStatus
         && (args.experiment_archive.is_some() || args.protocol_sha256.is_some())
@@ -2121,6 +2186,38 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                 }
                 _ => return reject("invalid knowledge mode or embedding arguments"),
             }
+        }
+        CliCommandId::AgentConsilium => {
+            reject_unexpected_args(
+                command,
+                args,
+                &[
+                    "previousRun",
+                    "currentRun",
+                    "url",
+                    "graphDepth",
+                    "plannerModel",
+                    "reviewerModel",
+                    "plannerPort",
+                    "reviewerPort",
+                    "expectedGraphSha256",
+                    "expectedCatalogueSha256",
+                ],
+            )?;
+            if graph_run_id(args.previous_run)? == graph_run_id(args.current_run)? {
+                return reject("identical run IDs");
+            }
+            graph_url(args.url.as_deref())?;
+            validate_range(args.graph_depth.unwrap_or(1), 0, 3, "graphDepth")?;
+            if review_model(args.planner_model.as_deref())?
+                == review_model(args.reviewer_model.as_deref())?
+            {
+                return reject("identical review models");
+            }
+            review_port(args.planner_port)?;
+            review_port(args.reviewer_port)?;
+            collection_id(args.expected_graph_sha256.as_deref())?;
+            collection_id(args.expected_catalogue_sha256.as_deref())?;
         }
         CliCommandId::ExperimentStatus => {
             reject_unexpected_args(command, args, &["experimentArchive", "protocolSha256"])?;
@@ -3244,6 +3341,32 @@ fn is_iso_date(value: &str) -> bool {
         _ => return false,
     };
     (1..=days).contains(&day)
+}
+
+fn review_model(value: Option<&str>) -> AppResult<&str> {
+    let model = required_arg(value, "review model")?;
+    if model.len() > 128
+        || !model
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_alphanumeric())
+        || !model
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "invalid review model alias",
+        ));
+    }
+    Ok(model)
+}
+
+fn review_port(value: Option<u32>) -> AppResult<u32> {
+    let port = value
+        .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "explicit local review port required"))?;
+    validate_range(port, 1, 65535, "review port")?;
+    Ok(port)
 }
 
 fn graph_run_id(value: Option<u64>) -> AppResult<u64> {
@@ -4934,6 +5057,82 @@ mod tests {
         args.knowledge_mode = Some("hybrid".into());
         assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
         args.embedding_model = Some("--allow-cloud-review".into());
+        assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn local_consilium_fixed_argv_rejects_external_or_stale_inputs() {
+        let c = CliCommandId::parse("agent_consilium").unwrap();
+        assert!(c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let mut args = CliArgs {
+            previous_run: Some(1),
+            current_run: Some(2),
+            graph_depth: Some(1),
+            url: Some("https://example.com/a".into()),
+            planner_model: Some("planner".into()),
+            reviewer_model: Some("reviewer".into()),
+            planner_port: Some(1234),
+            reviewer_port: Some(8080),
+            expected_graph_sha256: Some("a".repeat(64)),
+            expected_catalogue_sha256: Some("b".repeat(64)),
+            ..Default::default()
+        };
+        let argv = build_argv(c, &args).unwrap();
+        assert_eq!(
+            argv,
+            vec![
+                "report",
+                "agent-review",
+                "--previous-run",
+                "1",
+                "--current-run",
+                "2",
+                "--url",
+                "https://example.com/a",
+                "--depth",
+                "1",
+                "--page-limit",
+                "30",
+                "--max-actions",
+                "10",
+                "--planner",
+                "planner",
+                "--planner-provider",
+                "local",
+                "--planner-port",
+                "1234",
+                "--reviewer",
+                "reviewer",
+                "--reviewer-provider",
+                "local",
+                "--reviewer-port",
+                "8080",
+                "--expected-graph-sha256",
+                &"a".repeat(64),
+                "--expected-catalogue-sha256",
+                &"b".repeat(64),
+                "--evidence-context",
+                "--strict",
+                "--json"
+            ]
+        );
+        assert!(build_argv(CliCommandId::EvidenceGraph, &args).is_err());
+        args.allow_write = Some(true);
+        assert!(build_argv(c, &args).is_err());
+        args.allow_write = None;
+        args.provider = Some("openai".into());
+        assert!(build_argv(c, &args).is_err());
+        args.provider = None;
+        args.planner_model = Some("--allow-cloud-review".into());
+        assert!(build_argv(c, &args).is_err());
+        args.planner_model = Some("reviewer".into());
+        assert!(build_argv(c, &args).is_err());
+        args.planner_model = Some("planner".into());
+        args.planner_port = Some(0);
+        assert!(build_argv(c, &args).is_err());
+        args.planner_port = Some(1234);
+        args.expected_catalogue_sha256 = None;
         assert!(build_argv(c, &args).is_err());
     }
 

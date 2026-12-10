@@ -13,6 +13,7 @@ export const CLI_COMMAND_IDS = [
   "robust_anomalies",
   "evidence_graph",
   "action_catalogue",
+  "agent_consilium",
   "experiment_status",
   "knowledge_search",
   "crawl",
@@ -94,6 +95,12 @@ export interface CliArgs {
   previousRun?: number;
   currentRun?: number;
   graphDepth?: number;
+  plannerModel?: string;
+  reviewerModel?: string;
+  plannerPort?: number;
+  reviewerPort?: number;
+  expectedGraphSha256?: string;
+  expectedCatalogueSha256?: string;
   experimentArchive?: string;
   protocolSha256?: string;
   knowledgeDir?: string;
