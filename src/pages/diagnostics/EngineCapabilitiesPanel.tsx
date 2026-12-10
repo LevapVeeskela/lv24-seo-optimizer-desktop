@@ -22,6 +22,8 @@ const FEATURES = [
   "report.multi_graph_semantic.v1",
   "report.multi_graph_cache.v1",
   "report.agent_consensus.v1",
+  "report.agent_snapshot_bound.v1",
+  "report.agent_mistral.v1",
   "report.agent_typed_context.v1",
   "report.experiment_archive.v1",
   "report.experiment_power.v1",

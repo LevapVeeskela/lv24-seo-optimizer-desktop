@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
+import { LocalConsiliumPanel } from "./LocalConsiliumPanel";
 import { parseActionCatalogue } from "../model/actionCatalogue";
 import { graphUrl, parseEvidenceGraph, type GraphRequest } from "../model/evidenceGraph";
 
@@ -111,6 +112,10 @@ export const EvidenceGraphPanel = observer(function EvidenceGraphPanel() {
             <dt>Graph SHA-256</dt><dd><code>{visiblePlan.catalogue.graphSha}</code></dd>
             <dt>Catalogue SHA-256</dt><dd><code>{visiblePlan.catalogue.catalogueSha}</code></dd>
           </dl></details>
+          {visiblePlan.value.meta.truncated === false && envelope.meta.truncated === false && workspace &&
+            <LocalConsiliumPanel key={workspace+":"+visiblePlan.catalogue.catalogueSha}
+              catalogue={visiblePlan.catalogue} request={request} workspace={workspace}
+              locked={loading} onSelect={setSelected} onBusy={setLoading}/>}
         </>}
       </div>
       <p>{t("diagnostics.graph.nodes")}: {graph.nodes.length} · {t("diagnostics.graph.edges")}: {graph.edges.length}</p>
