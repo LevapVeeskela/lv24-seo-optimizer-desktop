@@ -31,4 +31,15 @@ describe("local consilium capability gate",()=>{
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Run local consilium/);
     expect(await render(capabilities,true)).toContain("The selected engine does not declare snapshot-bound typed agent review");
   });
+
+  it("exposes cloud provider selection only under explicit cloud adapter capability",async()=>{
+    const local=await render(capabilities);
+    expect(local).not.toContain('id="consilium-planner-provider"');
+    const cloud=await render([...capabilities,"report.agent_cloud_adapters.v1"]);
+    expect(cloud).toContain('id="consilium-planner-provider"');
+    expect(cloud).toContain('id="consilium-reviewer-provider"');
+    expect(cloud).toContain('<option value="mistral">mistral</option>');
+    expect(cloud).toMatch(/<button[^>]*disabled[^>]*>Run local consilium/);
+    expect(await render([...capabilities,"report.agent_cloud_adapters.v1"],true)).not.toContain('id="consilium-planner-provider"');
+  });
 });

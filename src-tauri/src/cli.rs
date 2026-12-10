@@ -580,6 +580,8 @@ pub struct CliArgs {
     pub graph_depth: Option<u32>,
     pub planner_model: Option<String>,
     pub reviewer_model: Option<String>,
+    pub planner_provider: Option<String>,
+    pub reviewer_provider: Option<String>,
     pub planner_port: Option<u32>,
     pub reviewer_port: Option<u32>,
     pub expected_graph_sha256: Option<String>,
@@ -1001,41 +1003,49 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             }
             argv
         }
-        CliCommandId::AgentConsilium => vec![
-            "report".into(),
-            "agent-review".into(),
-            "--previous-run".into(),
-            graph_run_id(args.previous_run)?.to_string(),
-            "--current-run".into(),
-            graph_run_id(args.current_run)?.to_string(),
-            "--url".into(),
-            graph_url(args.url.as_deref())?.into(),
-            "--depth".into(),
-            args.graph_depth.unwrap_or(1).to_string(),
-            "--page-limit".into(),
-            "30".into(),
-            "--max-actions".into(),
-            "10".into(),
-            "--planner".into(),
-            review_model(args.planner_model.as_deref())?.into(),
-            "--planner-provider".into(),
-            "local".into(),
-            "--planner-port".into(),
-            review_port(args.planner_port)?.to_string(),
-            "--reviewer".into(),
-            review_model(args.reviewer_model.as_deref())?.into(),
-            "--reviewer-provider".into(),
-            "local".into(),
-            "--reviewer-port".into(),
-            review_port(args.reviewer_port)?.to_string(),
-            "--expected-graph-sha256".into(),
-            collection_id(args.expected_graph_sha256.as_deref())?.into(),
-            "--expected-catalogue-sha256".into(),
-            collection_id(args.expected_catalogue_sha256.as_deref())?.into(),
-            "--evidence-context".into(),
-            "--strict".into(),
-            "--json".into(),
-        ],
+        CliCommandId::AgentConsilium => {
+            let planner_provider = review_provider(args.planner_provider.as_deref())?;
+            let reviewer_provider = review_provider(args.reviewer_provider.as_deref())?;
+            let mut argv = vec![
+                "report".into(),
+                "agent-review".into(),
+                "--previous-run".into(),
+                graph_run_id(args.previous_run)?.to_string(),
+                "--current-run".into(),
+                graph_run_id(args.current_run)?.to_string(),
+                "--url".into(),
+                graph_url(args.url.as_deref())?.into(),
+                "--depth".into(),
+                args.graph_depth.unwrap_or(1).to_string(),
+                "--page-limit".into(),
+                "30".into(),
+                "--max-actions".into(),
+                "10".into(),
+                "--planner".into(),
+                review_model(args.planner_model.as_deref())?.into(),
+                "--planner-provider".into(),
+                planner_provider.into(),
+                "--planner-port".into(),
+                review_port(args.planner_port)?.to_string(),
+                "--reviewer".into(),
+                review_model(args.reviewer_model.as_deref())?.into(),
+                "--reviewer-provider".into(),
+                reviewer_provider.into(),
+                "--reviewer-port".into(),
+                review_port(args.reviewer_port)?.to_string(),
+                "--expected-graph-sha256".into(),
+                collection_id(args.expected_graph_sha256.as_deref())?.into(),
+                "--expected-catalogue-sha256".into(),
+                collection_id(args.expected_catalogue_sha256.as_deref())?.into(),
+                "--evidence-context".into(),
+                "--strict".into(),
+                "--json".into(),
+            ];
+            if planner_provider != "local" || reviewer_provider != "local" {
+                argv.push("--allow-cloud-review".into());
+            }
+            argv
+        }
         CliCommandId::ExperimentDecisionPreview | CliCommandId::ExperimentDecisionRecord => {
             let mut argv = vec![
                 "report".into(),
@@ -2076,6 +2086,8 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("graphDepth", args.graph_depth.is_some());
     add("plannerModel", args.planner_model.is_some());
     add("reviewerModel", args.reviewer_model.is_some());
+    add("plannerProvider", args.planner_provider.is_some());
+    add("reviewerProvider", args.reviewer_provider.is_some());
     add("plannerPort", args.planner_port.is_some());
     add("reviewerPort", args.reviewer_port.is_some());
     add("expectedGraphSha256", args.expected_graph_sha256.is_some());
@@ -2454,6 +2466,8 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     if command != CliCommandId::AgentConsilium
         && (args.planner_model.is_some()
             || args.reviewer_model.is_some()
+            || args.planner_provider.is_some()
+            || args.reviewer_provider.is_some()
             || args.planner_port.is_some()
             || args.reviewer_port.is_some()
             || args.expected_graph_sha256.is_some()
@@ -2633,6 +2647,8 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                     "graphDepth",
                     "plannerModel",
                     "reviewerModel",
+                    "plannerProvider",
+                    "reviewerProvider",
                     "plannerPort",
                     "reviewerPort",
                     "expectedGraphSha256",
@@ -2644,10 +2660,18 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             }
             graph_url(args.url.as_deref())?;
             validate_range(args.graph_depth.unwrap_or(1), 0, 3, "graphDepth")?;
-            if review_model(args.planner_model.as_deref())?
-                == review_model(args.reviewer_model.as_deref())?
+            let planner = review_provider(args.planner_provider.as_deref())?;
+            let reviewer = review_provider(args.reviewer_provider.as_deref())?;
+            if planner == reviewer
+                && review_model(args.planner_model.as_deref())?
+                    == review_model(args.reviewer_model.as_deref())?
             {
-                return reject("identical review models");
+                return reject("identical review model identities");
+            }
+            if (planner != "local" && review_port(args.planner_port)? != 1234)
+                || (reviewer != "local" && review_port(args.reviewer_port)? != 1234)
+            {
+                return reject("cloud review does not accept port overrides");
             }
             review_port(args.planner_port)?;
             review_port(args.reviewer_port)?;
@@ -4329,6 +4353,11 @@ fn build_command(
             command.env(key, value);
         }
     }
+    for key in cloud_review_keys(argv) {
+        if let Some(value) = std::env::var_os(key) {
+            command.env(key, value);
+        }
+    }
     // The engine's write gate requires a non-empty secret even for a plan.
     // This per-session value is generated by the desktop and always overrides
     // an inherited `LV24_SEO_WRITE_SECRET`, so a token minted by an older
@@ -4352,6 +4381,37 @@ fn build_command(
     }
 
     Ok(command)
+}
+
+pub fn review_provider(value: Option<&str>) -> AppResult<&str> {
+    match value.unwrap_or("local") {
+        value @ ("local" | "openai" | "groq" | "mistral") => Ok(value),
+        _ => Err(AppError::new("INVALID_ARGUMENT", "unknown review provider")),
+    }
+}
+
+fn review_key(provider: &str) -> Option<&'static str> {
+    match provider {
+        "openai" => Some("LV24_SEO_OPENAI_API_KEY"),
+        "groq" => Some("LV24_SEO_GROQ_API_KEY"),
+        "mistral" => Some("LV24_SEO_MISTRAL_API_KEY"),
+        _ => None,
+    }
+}
+
+/// Only explicitly selected cloud review commands inherit their provider keys.
+/// No secrets in argv; the native shell builds argv from an allow-list.
+fn cloud_review_keys(argv: &[String]) -> BTreeSet<&'static str> {
+    if argv.first().map(String::as_str) != Some("report")
+        || argv.get(1).map(String::as_str) != Some("agent-review")
+        || !argv.iter().any(|a| a == "--allow-cloud-review")
+    {
+        return BTreeSet::new();
+    }
+    argv.windows(2)
+        .filter(|p| matches!(p[0].as_str(), "--planner-provider" | "--reviewer-provider"))
+        .filter_map(|p| review_key(&p[1]))
+        .collect()
 }
 
 fn is_inherited_env(key: &str) -> bool {
@@ -4396,6 +4456,13 @@ fn is_inherited_env(key: &str) -> bool {
         "TMPDIR",
     ];
     let upper = key.to_ascii_uppercase();
+    if ["openai", "groq", "mistral"]
+        .iter()
+        .filter_map(|p| review_key(p))
+        .any(|k| upper == k)
+    {
+        return false;
+    }
     ALLOWED.contains(&upper.as_str()) || upper.starts_with("LV24_SEO_")
 }
 
@@ -5827,6 +5894,65 @@ mod tests {
         args.knowledge_query = None;
         args.knowledge_mode = None;
         assert!(build_argv(create, &args).is_err());
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+    }
+
+    #[test]
+    fn cloud_consilium_scopes_provider_keys_and_rejects_endpoint_overrides() {
+        let c = CliCommandId::AgentConsilium;
+        let mut args = CliArgs {
+            previous_run: Some(1),
+            current_run: Some(2),
+            graph_depth: Some(1),
+            url: Some("https://example.com/a".into()),
+            planner_model: Some("planner".into()),
+            reviewer_model: Some("reviewer".into()),
+            planner_provider: Some("local".into()),
+            reviewer_provider: Some("mistral".into()),
+            planner_port: Some(1234),
+            reviewer_port: Some(1234),
+            expected_graph_sha256: Some("a".repeat(64)),
+            expected_catalogue_sha256: Some("b".repeat(64)),
+            ..Default::default()
+        };
+        let argv = build_argv(c, &args).unwrap();
+        assert!(argv.contains(&"--allow-cloud-review".into()));
+        assert_eq!(
+            cloud_review_keys(&argv),
+            BTreeSet::from(["LV24_SEO_MISTRAL_API_KEY"])
+        );
+        for key in [
+            "LV24_SEO_MISTRAL_API_KEY",
+            "lv24_seo_openai_api_key",
+            "LV24_SEO_GROQ_API_KEY",
+        ] {
+            assert!(!is_inherited_env(key));
+        }
+        args.planner_provider = Some("openai".into());
+        args.reviewer_provider = Some("groq".into());
+        let argv = build_argv(c, &args).unwrap();
+        assert_eq!(
+            cloud_review_keys(&argv),
+            BTreeSet::from(["LV24_SEO_OPENAI_API_KEY", "LV24_SEO_GROQ_API_KEY"])
+        );
+        assert!(cloud_review_keys(&["version".into(), "--json".into()]).is_empty());
+        let no_consent: Vec<_> = argv
+            .into_iter()
+            .filter(|a| a != "--allow-cloud-review")
+            .collect();
+        assert!(cloud_review_keys(&no_consent).is_empty());
+        args.reviewer_port = Some(8080);
+        assert!(build_argv(c, &args).is_err());
+        args.reviewer_port = Some(1234);
+        args.reviewer_provider = Some("https://example.com".into());
+        assert!(build_argv(c, &args).is_err());
+        args.reviewer_provider = Some("openai".into());
+        args.reviewer_model = args.planner_model.clone();
+        assert!(build_argv(c, &args).is_err());
+        args.reviewer_provider = Some("groq".into());
+        assert!(build_argv(c, &args).is_ok());
+        args.allow_write = Some(true);
+        assert!(build_argv(c, &args).is_err());
         assert!(build_argv(CliCommandId::Version, &args).is_err());
     }
 

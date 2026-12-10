@@ -43,3 +43,28 @@ describe("snapshot-bound local consilium actual CLI with mocked transport",()=>{
       expect(validLocalAgents(m)).toBe(false);
   });
 });
+
+import mixed from "./consilium-mixed.fixture.json";
+import cloud from "./consilium-cloud.fixture.json";
+import {validReviewAgents} from "./consilium";
+describe("actual CLI cloud and mixed consilium (mock transport only)",()=>{
+  it("binds each selected provider and reported cloud call count",async()=>{
+    for(const [f,plannerProvider,reviewerProvider] of [[mixed,"local","mistral"],[cloud,"openai","groq"]] as const){
+      const c=await parseActionCatalogue(f.catalogue.data,f.graph.data,f.graph.meta.truncated,request);
+      expect(c).not.toBeNull();
+      if(!c)throw Error("catalogue rejected");
+      const options={...models,plannerProvider,reviewerProvider,reviewerPort:1234};
+      const p=await parseConsilium(f.review.data,f.review.meta,c,options);
+      expect(p?.status).toBe("validated");
+      expect(p?.agents.map(a=>a.provider)).toEqual([plannerProvider,reviewerProvider]);
+      expect(p?.total.total_tokens).toBe(220);
+      expect(await parseConsilium(f.review.data,f.review.meta,c,{...options,reviewerProvider:"local"})).toBeNull();
+      expect(await parseConsilium({...f.review.data,agent_review:{...f.review.data.agent_review,cloud_model_calls:0}},f.review.meta,c,options)).toBeNull();
+    }
+  });
+  it("permits distinct provider/model identities, not arbitrary providers or cloud port overrides",()=>{
+    expect(validReviewAgents({...models,plannerProvider:"openai",reviewerProvider:"groq",reviewerModel:"planner",reviewerPort:1234})).toBe(true);
+    expect(validReviewAgents({...models,reviewerProvider:"mistral"})).toBe(false);
+    expect(validReviewAgents({...models,plannerProvider:"openai",reviewerProvider:"openai",reviewerModel:"planner",reviewerPort:1234})).toBe(false);
+  });
+});

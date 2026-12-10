@@ -1,10 +1,17 @@
 import { digest, type parseActionCatalogue } from "./actionCatalogue";
 type Catalogue=NonNullable<Awaited<ReturnType<typeof parseActionCatalogue>>>;
-export interface LocalAgents {plannerModel:string;reviewerModel:string;plannerPort:number;reviewerPort:number;}
+export const PROVIDERS=["local","openai","groq","mistral"] as const;
+export type ReviewProvider=(typeof PROVIDERS)[number];
+export interface LocalAgents {plannerModel:string;reviewerModel:string;plannerPort:number;reviewerPort:number;plannerProvider?:ReviewProvider;reviewerProvider?:ReviewProvider;}
 const alias=(v:string)=>/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/.test(v);
 const port=(v:number)=>Number.isInteger(v)&&v>=1&&v<=65535;
-export const validLocalAgents=(v:LocalAgents)=>alias(v.plannerModel)&&alias(v.reviewerModel)&&
-  v.plannerModel!==v.reviewerModel&&port(v.plannerPort)&&port(v.reviewerPort);
+export const validReviewAgents=(v:LocalAgents)=>{
+  const a=v.plannerProvider??"local",b=v.reviewerProvider??"local";
+  return PROVIDERS.includes(a)&&PROVIDERS.includes(b)&&alias(v.plannerModel)&&alias(v.reviewerModel)&&
+    (a!==b||v.plannerModel!==v.reviewerModel)&&port(v.plannerPort)&&port(v.reviewerPort)&&
+    (a==="local"||v.plannerPort===1234)&&(b==="local"||v.reviewerPort===1234);
+};
+export const validLocalAgents=(v:LocalAgents)=>(v.plannerProvider??"local")==="local"&&(v.reviewerProvider??"local")==="local"&&validReviewAgents(v);
 const record=(v:unknown):v is Record<string,unknown>=>typeof v==="object"&&v!==null&&!Array.isArray(v);
 const count=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
 const sha=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
@@ -20,7 +27,8 @@ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 
 export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalogue,models:LocalAgents){
   try{
-    if(!validLocalAgents(models)||!record(data)||!record(meta)||
+    const providers=[models.plannerProvider??"local",models.reviewerProvider??"local"];
+    if(!validReviewAgents(models)||!record(data)||!record(meta)||
       data.profile!=="bounded_review_action_plan_v1"||data.graph_sha256!==catalogue.graphSha||
       data.catalogue_sha256!==catalogue.catalogueSha||data.execution_authorized!==false||
       data.site_wide_complete!==false||data.candidate_count!==catalogue.total||
@@ -34,18 +42,18 @@ export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalog
       !record(data.agent_review))return null;
     if(await digest({graph_sha256:catalogue.graphSha,budget:10,actions:data.candidates})!==catalogue.catalogueSha)return null;
     const r=data.agent_review;
-    if(r.profile!=="typed_evidence_consensus_v1"||r.cloud_model_calls!==0||
+    if(r.profile!=="typed_evidence_consensus_v1"||r.cloud_model_calls!==providers.filter(p=>p!=="local").length||
       r.consensus_is_not_authorization!==true||r.max_reported_prompt_tokens!==8192||
       r.max_requested_completion_tokens!==512||!Array.isArray(r.agents)||r.agents.length!==2)return null;
     const ids=catalogue.candidates.map(c=>c.id);
-    const agents:{role:string;model:string;selected:string[];usage:Usage}[]=[];
+    const agents:{role:string;provider:ReviewProvider;model:string;selected:string[];usage:Usage}[]=[];
     for(const [i,a] of r.agents.entries()){
       const role=i===0?"planner":"reviewer",model=i===0?models.plannerModel:models.reviewerModel;
-      if(!record(a)||a.provider!=="local"||a.model!==model||a.role!==role||
+      if(!record(a)||a.provider!==providers[i]||a.model!==model||a.role!==role||
         !Array.isArray(a.selected_action_ids)||new Set(a.selected_action_ids).size!==a.selected_action_ids.length||
         !a.selected_action_ids.every(id=>sha(id)&&ids.includes(id)))return null;
       const u=usage(a.usage,1);if(!u)return null;
-      agents.push({role,model,selected:a.selected_action_ids,usage:u});
+      agents.push({role,provider:providers[i],model,selected:a.selected_action_ids,usage:u});
     }
     const [a,b]=agents;
     const common=ids.filter(id=>a.selected.includes(id)&&b.selected.includes(id));
