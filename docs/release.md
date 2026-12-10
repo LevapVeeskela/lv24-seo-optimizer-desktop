@@ -204,6 +204,11 @@ to the GitHub release, which is the durable distribution channel.
 
 ### Pull-request CI gates
 
+The native Linux PR gate pins Ubuntu 24.04 rather than the moving
+ubuntu-latest image (a 26.04 runner failed package resolution before Rust
+checks on 2026-12-10). This is a CI-only host choice; release packaging
+remains on Ubuntu 22.04 until an explicitly qualified ABI migration.
+
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every pull request and on `main`
 (public repository, standard runners only):
 

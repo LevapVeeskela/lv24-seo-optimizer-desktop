@@ -85,7 +85,9 @@ jobs:
       matrix:
         include:
           - name: linux-x64
-            os: ubuntu-latest
+            # Keep the Tauri system dependency check on a known LTS image.
+            # The separately pinned release runner sets the distribution ABI.
+            os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
           - name: windows-x64
             os: windows-latest
