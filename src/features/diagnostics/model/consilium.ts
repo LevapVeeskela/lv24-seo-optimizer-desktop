@@ -2,7 +2,7 @@ import { digest, type parseActionCatalogue } from "./actionCatalogue";
 type Catalogue=NonNullable<Awaited<ReturnType<typeof parseActionCatalogue>>>;
 export const PROVIDERS=["local","openai","groq","mistral"] as const;
 export type ReviewProvider=(typeof PROVIDERS)[number];
-export interface LocalAgents {plannerModel:string;reviewerModel:string;plannerPort:number;reviewerPort:number;plannerProvider?:ReviewProvider;reviewerProvider?:ReviewProvider;}
+export interface LocalAgents {plannerModel:string;reviewerModel:string;plannerPort:number;reviewerPort:number;plannerProvider?:ReviewProvider;reviewerProvider?:ReviewProvider;requireTopTier?:boolean;}
 const alias=(v:string)=>/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/.test(v);
 const port=(v:number)=>Number.isInteger(v)&&v>=1&&v<=65535;
 export const validReviewAgents=(v:LocalAgents)=>{
@@ -42,7 +42,7 @@ export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalog
       !record(data.agent_review))return null;
     if(await digest({graph_sha256:catalogue.graphSha,budget:10,actions:data.candidates})!==catalogue.catalogueSha)return null;
     const r=data.agent_review;
-    if(r.profile!=="typed_evidence_consensus_v1"||r.cloud_model_calls!==providers.filter(p=>p!=="local").length||
+    if(r.profile!==(models.requireTopTier?"typed_evidence_consensus_top_tier_v1":"typed_evidence_consensus_v1")||r.cloud_model_calls!==providers.filter(p=>p!=="local").length||
       r.consensus_is_not_authorization!==true||r.max_reported_prompt_tokens!==8192||
       r.max_requested_completion_tokens!==512||!Array.isArray(r.agents)||r.agents.length!==2)return null;
     const ids=catalogue.candidates.map(c=>c.id);
@@ -59,7 +59,15 @@ export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalog
     const common=ids.filter(id=>a.selected.includes(id)&&b.selected.includes(id));
     const disputed=ids.filter(id=>a.selected.includes(id)!==b.selected.includes(id));
     const lowest=Math.max(-1,...catalogue.candidates.filter(c=>common.includes(c.id)).map(c=>kinds.indexOf(c.kind)));
-    const gap=catalogue.candidates.filter(c=>!common.includes(c.id)&&kinds.indexOf(c.kind)<lowest).map(c=>c.id);
+    const top=Math.min(...catalogue.candidates.map(c=>kinds.indexOf(c.kind)));
+    const required=catalogue.candidates.filter(c=>kinds.indexOf(c.kind)===top).map(c=>c.id);
+    const missing=required.filter(id=>!common.includes(id));
+    if(models.requireTopTier){
+      if(!record(r.priority_coverage)||r.priority_coverage.status!==(missing.length?"missing":"complete")||
+        !same(r.priority_coverage.required_action_ids,required)||!same(r.priority_coverage.missing_action_ids,missing))return null;
+    }else if(r.priority_coverage!==undefined)return null;
+    const gap=catalogue.candidates.filter(c=>!common.includes(c.id)&&
+      (kinds.indexOf(c.kind)<lowest||(models.requireTopTier&&common.length>0&&missing.includes(c.id)))).map(c=>c.id);
     const status=!common.length?"no_consensus":gap.length?"priority_gap":disputed.length?"partial_consensus":"validated";
     if(r.status!==status||!same(r.disputed_action_ids,disputed)||!same(r.priority_gap_action_ids,gap)||
       r.priority_check!==(gap.length?"gap":common.length?"passed":"abstained")||
@@ -70,6 +78,6 @@ export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalog
     }else if(data.selected_actions!==null)return null;
     const total=usage(r.total_usage,2);
     if(!total||!Object.entries(total).every(([k,v])=>v===a.usage[k as keyof Usage]+b.usage[k as keyof Usage]))return null;
-    return {status,agents,common,disputed,gap,total};
+    return {status,agents,common,disputed,gap,total,coverage:models.requireTopTier?{required,missing}:null};
   }catch{return null;}
 }

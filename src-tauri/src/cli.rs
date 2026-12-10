@@ -582,6 +582,7 @@ pub struct CliArgs {
     pub reviewer_model: Option<String>,
     pub planner_provider: Option<String>,
     pub reviewer_provider: Option<String>,
+    pub require_top_tier: Option<bool>,
     pub planner_port: Option<u32>,
     pub reviewer_port: Option<u32>,
     pub expected_graph_sha256: Option<String>,
@@ -1041,6 +1042,9 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                 "--strict".into(),
                 "--json".into(),
             ];
+            if args.require_top_tier == Some(true) {
+                argv.push("--require-top-tier".into());
+            }
             if planner_provider != "local" || reviewer_provider != "local" {
                 argv.push("--allow-cloud-review".into());
             }
@@ -2088,6 +2092,7 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("reviewerModel", args.reviewer_model.is_some());
     add("plannerProvider", args.planner_provider.is_some());
     add("reviewerProvider", args.reviewer_provider.is_some());
+    add("requireTopTier", args.require_top_tier.is_some());
     add("plannerPort", args.planner_port.is_some());
     add("reviewerPort", args.reviewer_port.is_some());
     add("expectedGraphSha256", args.expected_graph_sha256.is_some());
@@ -2468,6 +2473,7 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             || args.reviewer_model.is_some()
             || args.planner_provider.is_some()
             || args.reviewer_provider.is_some()
+            || args.require_top_tier.is_some()
             || args.planner_port.is_some()
             || args.reviewer_port.is_some()
             || args.expected_graph_sha256.is_some()
@@ -2649,6 +2655,7 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                     "reviewerModel",
                     "plannerProvider",
                     "reviewerProvider",
+                    "requireTopTier",
                     "plannerPort",
                     "reviewerPort",
                     "expectedGraphSha256",
@@ -5954,6 +5961,40 @@ mod tests {
         args.allow_write = Some(true);
         assert!(build_argv(c, &args).is_err());
         assert!(build_argv(CliCommandId::Version, &args).is_err());
+    }
+
+    #[test]
+    fn top_tier_review_uses_only_explicit_flag_and_fixed_command() {
+        let c = CliCommandId::AgentConsilium;
+        let mut args = CliArgs {
+            previous_run: Some(1),
+            current_run: Some(2),
+            graph_depth: Some(1),
+            url: Some("https://example.com/a".into()),
+            planner_model: Some("planner".into()),
+            reviewer_model: Some("reviewer".into()),
+            planner_port: Some(1234),
+            reviewer_port: Some(1234),
+            expected_graph_sha256: Some("a".repeat(64)),
+            expected_catalogue_sha256: Some("b".repeat(64)),
+            ..Default::default()
+        };
+        assert!(!build_argv(c, &args)
+            .unwrap()
+            .contains(&"--require-top-tier".into()));
+        args.require_top_tier = Some(true);
+        let argv = build_argv(c, &args).unwrap();
+        assert!(argv.contains(&"--require-top-tier".into()));
+        assert!(argv.contains(&"--strict".into()) && argv.contains(&"--evidence-context".into()));
+        assert!(
+            !argv.contains(&"--allow-write".into())
+                && !argv.contains(&"--allow-cloud-review".into())
+        );
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        args.require_top_tier = Some(false);
+        assert!(!build_argv(c, &args)
+            .unwrap()
+            .contains(&"--require-top-tier".into()));
     }
 
     #[test]

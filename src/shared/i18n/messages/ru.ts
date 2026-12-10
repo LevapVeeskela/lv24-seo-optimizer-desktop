@@ -1571,6 +1571,8 @@ export const ru: Messages = {
   "diagnostics.consilium.reviewerProvider": "Провайдер ревьюера",
   "diagnostics.consilium.cloudHint": "Облачное ревью передаёт ограниченный типизированный SEO-контекст выбранным провайдерам и может быть платным. Требуется нативное подтверждение. Ключи API задаются в окружении процесса Desktop, не в этой форме.",
   "diagnostics.consilium.cloudRun": "Запустить облачный консилиум (с подтверждением)",
+  "diagnostics.consilium.topTier": "Строгое ревью требует единогласного выбора каждого действия высшего приоритета. Неполное покрытие не запускает автоматических действий.",
+  "diagnostics.consilium.coverage": "Покрытие высшего приоритета",
   "diagnostics.consilium.noExecution": "Консенсус не разрешает исполнение. Без облачных вызовов и записи.",
   "diagnostics.consilium.status": "Статус проверки",
   "diagnostics.consilium.tokens": "Заявленные токены",

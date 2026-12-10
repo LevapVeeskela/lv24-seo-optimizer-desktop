@@ -619,3 +619,7 @@ The 20-pair fixture produced a 2429-byte draft, exact-byte registration, a passi
 nominal power screen, effect +5 clicks/page/day, a hash-bound result and a completed
 terminal decision with unchanged SQLite bytes. This is cross-runtime contract evidence,
 not a native WebView interaction, real-site or causal qualification.
+
+### Strict top-tier review
+
+If the engine declares report.agent_top_tier.v1, Desktop requests the strict typed top-tier profile. Native argv gates the option on the exact feature; the webview verifies required and missing IDs against the bound catalogue, including abstentions. Previous engines keep the legacy profile. No selection is rewritten or executed; this is a deterministic policy coverage check, not an SEO quality or model independence claim. Three actual synthetic CLI fixtures with mocked transport cover complete, same-tier missing and abstaining outcomes.
