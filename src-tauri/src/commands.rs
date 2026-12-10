@@ -365,6 +365,18 @@ impl AppState {
         })))
     }
 
+    /// Archive inspection is restricted to a directory approved by native picker.
+    fn ensure_experiment_archive_allowed(&self, raw: &str) -> AppResult<PathBuf> {
+        let directory = paths::validate_directory_path(raw, "experiment archive")?;
+        if self.is_directory_approved(&directory) {
+            return Ok(directory);
+        }
+        Err(AppError::new(
+            "PATH_NOT_APPROVED",
+            "choose the experiment archive with the native directory dialog",
+        ))
+    }
+
     /// `logs analyze` reads exactly one local file. It must either come from
     /// `pick_log_file` in this process or live under the app's own data/export
     /// directories; an arbitrary webview string is rejected before the engine
@@ -1293,6 +1305,15 @@ pub async fn cli_run(
         args.root = Some(allowed.display().to_string());
     }
 
+    if command == CliCommandId::ExperimentStatus {
+        let path = args
+            .experiment_archive
+            .as_deref()
+            .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "experimentArchive is required"))?;
+        let allowed = state.ensure_experiment_archive_allowed(path)?;
+        args.experiment_archive = Some(allowed.display().to_string());
+    }
+
     // `init`, the schedule commands, `backup_restore` and the indexing commands
     // carry `--config` in argv; every other command gets it appended by the
     // runner. `logs analyze` and `portfolio list` have no `--config` option.
@@ -1309,6 +1330,7 @@ pub async fn cli_run(
         | CliCommandId::BingQuota
         | CliCommandId::LogsAnalyze
         | CliCommandId::PortfolioList
+        | CliCommandId::ExperimentStatus
         | CliCommandId::GeoContent
         | CliCommandId::GeoPolicy
         | CliCommandId::GeoTopics
@@ -1323,6 +1345,7 @@ pub async fn cli_run(
         CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
         CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
+        CliCommandId::ExperimentStatus => Some("report.experiment_status.v1"),
         _ => None,
     };
     if let Some(feature) = feature {
@@ -2805,6 +2828,37 @@ mod tests {
                 "{path:?}"
             );
         }
+    }
+
+    #[test]
+    fn experiment_archive_needs_native_directory_approval() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = app_state(dir.path(), None);
+        let root = dir.path().join("archive");
+        fs::create_dir(&root).unwrap();
+        let other = root.join("child");
+        fs::create_dir(&other).unwrap();
+        assert_eq!(
+            state
+                .ensure_experiment_archive_allowed(&root.display().to_string())
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
+        state.approve_directory(&root).unwrap();
+        assert_eq!(
+            state
+                .ensure_experiment_archive_allowed(&root.display().to_string())
+                .unwrap(),
+            root
+        );
+        assert_eq!(
+            state
+                .ensure_experiment_archive_allowed(&other.display().to_string())
+                .unwrap_err()
+                .code(),
+            "PATH_NOT_APPROVED"
+        );
     }
 
     #[test]

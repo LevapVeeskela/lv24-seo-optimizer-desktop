@@ -14,6 +14,7 @@ export const CLI_COMMAND_IDS = [
   "evidence_graph",
   "action_catalogue",
   "agent_consilium",
+  "experiment_status",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -99,6 +100,8 @@ export interface CliArgs {
   reviewerPort?: number;
   expectedGraphSha256?: string;
   expectedCatalogueSha256?: string;
+  experimentArchive?: string;
+  protocolSha256?: string;
   start?: string;
   maxUrls?: number;
   /** Crawl only: opt in to bounded recovered markup observations. */

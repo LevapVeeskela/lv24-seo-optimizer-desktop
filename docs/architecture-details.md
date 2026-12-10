@@ -544,3 +544,6 @@ disputed actions, priority gaps, token accounting and incomplete status.
 Fixtures use actual Backend CLI with mocked HTTP responses, not live inference.
 The user chooses the trusted local endpoints; aliases do not attest weights
 or server implementation. No automatic execution or cloud authorization.
+## Experiment archive inspection
+
+Diagnostics offers read-only experiment-status with a protocol SHA-256 and exact directory selected through the existing native picker. Native code requires the directory approval and rechecks the capability, sends fixed strict JSON argv without config or write options. The UI validates the returned inventory, counts, verdicts, terminal decision and strict-incomplete state; no result selection or decision mutation. Fixtures come from actual Backend e463def CLI on synthetic registered, evaluated and completed-with-multiple-results archives. No native WebView/package qualification implied. Directory approval is shared with the existing picker, not an unrestricted path grant.
