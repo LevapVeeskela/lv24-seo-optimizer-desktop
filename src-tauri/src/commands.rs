@@ -1771,6 +1771,127 @@ pub async fn config_patch(
     Ok(result)
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProtocolDraftReceipt {
+    name: String,
+    sha256: String,
+    bytes: usize,
+}
+
+fn protocol_draft_identity(content: &str) -> AppResult<ProtocolDraftReceipt> {
+    use sha2::{Digest, Sha256};
+    if content.is_empty() || content.len() > 2_000_000 {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "draft must be 1..2000000 UTF-8 bytes",
+        ));
+    }
+    let value: serde_json::Value = serde_json::from_str(content)
+        .map_err(|_| AppError::new("INVALID_ARGUMENT", "draft must be a JSON object"))?;
+    let fields = [
+        "version",
+        "hypothesis",
+        "dataset_id",
+        "pre1_start",
+        "window_days",
+        "metric",
+        "direction",
+        "mde",
+        "max_pretrend",
+        "pairs",
+        "stopping_rule",
+    ];
+    if !value
+        .as_object()
+        .is_some_and(|v| v.len() == fields.len() && fields.iter().all(|k| v.contains_key(*k)))
+        || value["version"].as_u64() != Some(1)
+        || value["metric"].as_str() != Some("clicks_per_page_day")
+        || value["direction"].as_str() != Some("increase")
+        || value["stopping_rule"].as_str() != Some("fixed_three_windows_no_early_stop")
+        || !value["pairs"]
+            .as_array()
+            .is_some_and(|a| (1..=200).contains(&a.len()))
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "invalid draft shape; Backend validates semantics separately",
+        ));
+    }
+    let sha256: String = Sha256::digest(content.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    Ok(ProtocolDraftReceipt {
+        name: format!("draft-{sha256}.json"),
+        sha256,
+        bytes: content.len(),
+    })
+}
+
+fn publish_protocol_draft(
+    root: &Path,
+    content: &str,
+    expected: &str,
+) -> AppResult<ProtocolDraftReceipt> {
+    let receipt = protocol_draft_identity(content)?;
+    if receipt.sha256 != expected {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "draft digest differs from preview",
+        ));
+    }
+    let target = root.join(&receipt.name);
+    let temp = config::stage_temp(&target, content)?;
+    let result = fs::hard_link(&temp, &target);
+    let _ = fs::remove_file(&temp);
+    result.map_err(|err| {
+        AppError::new(
+            "IO",
+            format!("cannot publish new draft (no overwrite): {err}"),
+        )
+    })?;
+    Ok(receipt)
+}
+
+/// Save a new draft only, never register it or replace an existing file.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn save_experiment_draft(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    archive: String,
+    content: String,
+    expected_sha256: String,
+) -> Result<ProtocolDraftReceipt, AppError> {
+    let root = state.ensure_experiment_archive_allowed(&archive)?;
+    let root = fs::canonicalize(&root)
+        .map_err(|_| AppError::new("INVALID_PATH", "archive unavailable"))?;
+    let receipt = protocol_draft_identity(&content)?;
+    if receipt.sha256 != expected_sha256 {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "draft digest differs from preview",
+        ));
+    }
+    let approved = app.dialog().message(format!(
+        "Save a new local experiment draft? This is not registration, validation, a trusted timestamp, or permission to intervene. Existing files are never replaced.\n\nArchive: {}\nFile: {}\nSHA-256: {}\nUTF-8 bytes: {}",
+        root.display(), receipt.name, receipt.sha256, receipt.bytes
+    )).title("Save experiment draft").buttons(MessageDialogButtons::OkCancel).blocking_show();
+    if !approved {
+        return Err(AppError::new("CANCELLED", "Draft save cancelled"));
+    }
+    if !state.is_directory_approved(&root) {
+        return Err(AppError::new(
+            "PATH_NOT_APPROVED",
+            "archive approval no longer valid",
+        ));
+    }
+    spawn_blocking_with_timeout("experiment draft write", EXPORT_WRITE_TIMEOUT, move || {
+        publish_protocol_draft(&root, &content, &expected_sha256)
+    })
+    .await
+}
+
 /// Write an export only under the app/project config and data roots. The
 /// active config and desktop settings files are reserved for their own
 /// validated commands. The write runs off the UI thread: a 64 MiB export or a
@@ -2706,6 +2827,39 @@ mod tests {
                 .code(),
             "PATH_NOT_ALLOWED"
         );
+    }
+
+    #[test]
+    fn protocol_draft_publish_is_digest_bound_and_no_overwrite() {
+        let root = tempfile::tempdir().unwrap();
+        let content = serde_json::json!({
+            "version": 1, "hypothesis": "Improve snippets", "dataset_id": "a".repeat(64),
+            "pre1_start": "2026-12-14", "window_days": 7,
+            "metric": "clicks_per_page_day", "direction": "increase",
+            "mde": 2, "max_pretrend": 0.5,
+            "pairs": [{"treatment": "https://example.com/t", "control": "https://example.com/c"}],
+            "stopping_rule": "fixed_three_windows_no_early_stop"
+        })
+        .to_string();
+        let identity = protocol_draft_identity(&content).unwrap();
+        assert_eq!(identity.name, format!("draft-{}.json", identity.sha256));
+        assert_eq!(identity.bytes, content.len());
+        assert_eq!(identity.sha256.len(), 64);
+        assert!(publish_protocol_draft(root.path(), &content, &"0".repeat(64)).is_err());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+        let receipt = publish_protocol_draft(root.path(), &content, &identity.sha256).unwrap();
+        let path = root.path().join(receipt.name);
+        assert_eq!(fs::read(&path).unwrap(), content.as_bytes());
+        assert!(publish_protocol_draft(root.path(), &content, &identity.sha256).is_err());
+        assert_eq!(fs::read(&path).unwrap(), content.as_bytes());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+        assert!(protocol_draft_identity("{}").is_err());
+        assert!(protocol_draft_identity(&"x".repeat(2_000_001)).is_err());
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(publish_protocol_draft(root.path(), &content, &identity.sha256).is_err());
+        assert!(path.is_dir());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
     }
 
     #[test]

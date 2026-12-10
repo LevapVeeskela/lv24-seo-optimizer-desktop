@@ -10,11 +10,11 @@ import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
 import { parseRegistration, parsePowerPlan, validPower } from "../model/experimentPreparation";
 
-interface Props { archive:string; protocol:string; busy:boolean; setBusy:(v:boolean)=>void; onRegistered:()=>void }
-export const ExperimentPreparationPanel=observer(function ExperimentPreparationPanel({archive,protocol,busy,setBusy,onRegistered}:Props){
+interface Props { archive:string; protocol:string; initialName?:string; busy:boolean; setBusy:(v:boolean)=>void; onRegistered:()=>void }
+export const ExperimentPreparationPanel=observer(function ExperimentPreparationPanel({archive,protocol,initialName="protocol.json",busy,setBusy,onRegistered}:Props){
   const {t}=useI18n();
   const {engine}=useRootStore();
-  const [name,setName]=useState("protocol.json");
+  const [name,setName]=useState(initialName);
   const [effect,setEffect]=useState("");
   const [sd,setSd]=useState("");
   const [target,setTarget]=useState("0.8");

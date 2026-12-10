@@ -10,6 +10,7 @@ import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
 import { ExperimentEvaluationPanel } from "./ExperimentEvaluationPanel";
+import { ExperimentDraftPanel } from "./ExperimentDraftPanel";
 import { ExperimentPreparationPanel } from "./ExperimentPreparationPanel";
 import { parseExperimentStatus, parseExperimentDecision, type ExperimentReason } from "../model/experimentStatus";
 
@@ -18,6 +19,7 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
   const {engine}=useRootStore();
   const [archive,setArchive]=useState("");
   const [protocol,setProtocol]=useState("");
+  const [draftName,setDraftName]=useState("protocol.json");
   const [busy,setBusy]=useState(false);
   const [reason,setReason]=useState<ExperimentReason>("data_unavailable");
   const [decisionResult,setDecisionResult]=useState<{key:string;value:Envelope<unknown>;recorded:boolean;expected?:string}|null>(null);
@@ -54,7 +56,7 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
     setBusy(true);setPickError(false);
     try{
       const path=await pickDirectory();
-      if(path){setArchive(path);setResult(null);setDecisionResult(null);}
+      if(path){setArchive(path);setDraftName("protocol.json");setResult(null);setDecisionResult(null);}
     }catch{setPickError(true);}finally{setBusy(false);}
   }
   async function run(){
@@ -77,11 +79,12 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
       </Field>
       <Field id="experiment-protocol" label={t("diagnostics.experiment.protocol")} required>
         <Input id="experiment-protocol" required maxLength={64} pattern="[a-f0-9]{64}" value={protocol}
-          disabled={!usable||busy} onChange={e=>{setProtocol(e.target.value);setResult(null);setDecisionResult(null);}}/>
+          disabled={!usable||busy} onChange={e=>{setProtocol(e.target.value);setDraftName("protocol.json");setResult(null);setDecisionResult(null);}}/>
       </Field>
       <Button type="submit" loading={busy} disabled={!supported||!valid}>{t("diagnostics.experiment.run")}</Button>
     </form>
-    {preparationSupported&&<ExperimentPreparationPanel key={JSON.stringify([archive,protocol])} archive={archive} protocol={protocol} busy={busy} setBusy={setBusy} onRegistered={()=>{setResult(null);setDecisionResult(null);}}/>}
+    {preparationSupported&&engineFeatureState(engine.status,"report.experiment_archive.v1")==="supported"&&<ExperimentDraftPanel key={archive} archive={archive} busy={busy} setBusy={setBusy} onSaved={(name,sha)=>{setDraftName(name);setProtocol(sha);setResult(null);setDecisionResult(null);}}/>}
+    {preparationSupported&&<ExperimentPreparationPanel key={JSON.stringify([archive,protocol,draftName])} archive={archive} protocol={protocol} initialName={draftName} busy={busy} setBusy={setBusy} onRegistered={()=>{setResult(null);setDecisionResult(null);}}/>}
     {envelope&&!envelope.ok&&<Notice variant="error">{envelope.error.code}: {envelope.error.message}</Notice>}
     {envelope?.ok&&!status&&<Notice variant="error">{t("diagnostics.aeo.invalid")}</Notice>}
     {envelope?.ok&&status&&<>

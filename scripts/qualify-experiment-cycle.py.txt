@@ -1,0 +1,66 @@
+"""Offline cross-runtime experiment workflow. Run with Backend test dependencies.
+
+Uses actual Desktop TypeScript serializer in Node, Backend CLI via Typer, and a
+synthetic GSC fixture. Does not automate native consent or touch a real workspace.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typer.testing import CliRunner
+from test_experiments import fixture, CONFOUNDERS
+from lv24_seo.cli.main import app
+
+desktop=Path(sys.argv[1]).resolve()
+module=(desktop/"src/features/diagnostics/model/experimentDraft.ts").as_uri()
+with tempfile.TemporaryDirectory(prefix="w7-cycle-") as td:
+    root=Path(td)
+    db,raw,_,ids=fixture(root)
+    protocol=json.loads(raw)
+    archive=root/"archive";archive.mkdir()
+    cfg=root/"seo.toml";cfg.write_text('[storage]\ndata_dir = "."\n',encoding="utf-8")
+    fields={"hypothesis":protocol["hypothesis"],"dataset":protocol["dataset_id"],"start":protocol["pre1_start"],"days":protocol["window_days"],"mde":str(protocol["mde"]),"pretrend":str(protocol["max_pretrend"]),"pairs":"\n".join(p["treatment"]+"\t"+p["control"] for p in protocol["pairs"])}
+    source=f'import {{buildProtocolDraft,draftIdentity}} from {json.dumps(module)}; const fields=JSON.parse(process.env.DRAFT_FIELDS); const content=buildProtocolDraft(fields); if(!content) throw Error("draft refused"); console.log(JSON.stringify({{content,identity:await draftIdentity(content)}}));'
+    proc=subprocess.run(["node","--experimental-strip-types","--input-type=module","-e",source],env={**os.environ,"DRAFT_FIELDS":json.dumps(fields)},capture_output=True,check=True,text=True)
+    draft=json.loads(proc.stdout)
+    payload=draft["content"].encode("utf-8"); identity=draft["identity"];sha=identity["sha256"]
+    assert hashlib.sha256(payload).hexdigest()==sha and len(payload)==identity["bytes"]
+    path=archive/identity["name"];path.write_bytes(payload)
+    runner=CliRunner()
+    def call(command,args,expected=0):
+        r=runner.invoke(app,["report",command,*args,"--json"])
+        assert r.exit_code==expected,r.output
+        data=json.loads(r.stdout)
+        assert data["ok"],data
+        assert data["meta"].get("request_count",0)==0
+        return data["data"]
+    register=["--protocol",str(path),"--protocol-sha256",sha,"--archive-dir",str(archive)]
+    before=set(archive.iterdir())
+    assert not call("experiment-register",register)["registered"]
+    assert set(archive.iterdir())==before
+    receipt=call("experiment-register",register+["--allow-write"])
+    registered=archive/receipt["artifact_name"];assert registered.read_bytes()==payload
+    power=call("experiment-power",["--protocol",str(registered),"--protocol-sha256",sha,"--assumed-effect","10","--pair-sd","0.1","--strict"])
+    assert power["planning_screen_pass"]
+    eval_args=["--protocol",str(registered),"--protocol-sha256",sha,"--pre1",ids[0],"--pre2",ids[1],"--post",ids[2],"--config",str(cfg),"--strict"]
+    for k in CONFOUNDERS:eval_args+=["--"+k.replace("_","-"),"clear"]
+    before_db=db.read_bytes();before=set(archive.iterdir())
+    preview=call("seo-experiment",eval_args+["--preview-result"])
+    assert set(archive.iterdir())==before
+    result=preview["archive_preview"]["result_sha256"]
+    recorded=call("seo-experiment",eval_args+["--archive-dir",str(archive),"--allow-write","--expected-result-sha256",result])
+    assert recorded["archive_receipt"]["result_sha256"]==result
+    status_args=["--archive-dir",str(archive),"--protocol-sha256",sha]
+    status=call("experiment-status",status_args)
+    decision_args=status_args+["--decision","completed","--reason","review_finished","--expected-result",result]
+    decision=call("experiment-decide",decision_args)
+    assert not decision["recorded"]
+    terminal=call("experiment-decide",decision_args+["--decision-sha256",decision["decision_sha256"],"--allow-write"])
+    assert terminal["recorded"] and db.read_bytes()==before_db
+    final=call("experiment-status",status_args)
+    assert final["terminal"]["decision"]=="completed"
+    assert final["terminal"]["decision_sha256"]==terminal["decision_sha256"]
+    print(json.dumps({"draft_sha256":sha,"draft_bytes":len(payload),"pairs":len(fields["pairs"].splitlines()),"power_pass":power["planning_screen_pass"],"effect":recorded["effect_mean"],"verdict":recorded["verdict"],"result_sha256":result,"decision_sha256":terminal["decision_sha256"],"initial_state":status.get("state"),"final_state":final.get("state"),"terminal_decision":final["terminal"]["decision"],"db_unchanged":True,"archive_files":len(list(archive.iterdir()))},indent=2))

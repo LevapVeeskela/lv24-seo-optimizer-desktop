@@ -32,6 +32,7 @@ pub fn run() {
             commands::config_write,
             commands::config_patch,
             commands::write_text_file,
+            commands::save_experiment_draft,
             commands::settings_get,
             commands::settings_set,
             commands::pick_config,
