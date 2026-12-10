@@ -7,7 +7,7 @@ import { DiagnosticsStore } from "@/features/diagnostics";
 import { I18nProvider, LOCALES, translate } from "@/shared/i18n";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 
-function renderPage(offline = false): string {
+function renderPage(offline = false, features?: string[]): string {
   const engine = {
     status: offline
       ? null
@@ -15,7 +15,7 @@ function renderPage(offline = false): string {
           configPath: "C:\\ws\\seo.toml",
           platform: "windows",
           paths: { exportDir: "C:\\exports" },
-          engine: { found: true, version: "0.11.0" },
+          engine: { found: true, compatible: true, version: "0.17.0", features },
         },
     loading: false,
     offline,
@@ -60,6 +60,16 @@ describe("DiagnosticsPage", () => {
     expect(html).toContain("Query/page joins");
     expect(html).toContain("Goals");
     expect(html).toContain("Run audits");
+  });
+
+  it("shows feature declarations without inferring support from version", () => {
+    expect(renderPage()).toContain("Unknown");
+    const html = renderPage(false, ["report.knowledge_index.v1"]);
+    expect(html).toContain("Declared engine interfaces");
+    expect(html).toContain("report.knowledge_index.v1");
+    expect(html).toContain("Not declared");
+    expect(html).toContain(">Declared<");
+    expect(renderPage(true, ["report.knowledge_index.v1"])).not.toContain(">Declared<");
   });
 
   it("has no write action on the diagnostics page", () => {

@@ -514,3 +514,7 @@ See [`docs/release.md`](release.md) and [`docs/security.md`](security.md).
 
 
 Source candidate recovery contract: engine 0.16.0 (schema 12). The released Desktop 0.9.9 still bundles engine 0.15.3. See docs/releases/0.10.0.md for qualification and limitations.
+
+## Engine interface declarations
+
+Diagnostics reads the optional schema-version-1 capability manifest from the existing version --json handshake. Rust checks the closed shape, unique bounded ASCII IDs and zero exit status before exposing features; the UI distinguishes declared, not declared and unknown. Older engines remain compatible under the existing minimum-version policy. These declarations are informational and neither grant IPC commands nor write permission. The production engine pin and frozen contract fixtures are unchanged.

@@ -4,6 +4,8 @@ import { makeAutoObservable, runInAction } from "mobx";
 import {
   desktopVersion,
   engineReady,
+  engineFeatureState,
+  type FeatureState,
   engineVersion,
   type EngineState,
   type ShellStatus,
@@ -37,6 +39,10 @@ export class EngineStore {
 
   get desktop(): string | null {
     return desktopVersion(this.status);
+  }
+
+  featureState(feature: string): FeatureState {
+    return this.state === "ready" ? engineFeatureState(this.status, feature) : "unknown";
   }
 
   async load(): Promise<void> {

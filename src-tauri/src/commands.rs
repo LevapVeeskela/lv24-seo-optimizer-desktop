@@ -573,6 +573,7 @@ pub struct EngineStatus {
     pub version: Option<String>,
     pub minimum_version: String,
     pub compatible: bool,
+    pub features: Option<Vec<String>>,
     pub error: Option<ErrorInfo>,
 }
 
@@ -585,6 +586,7 @@ impl Default for EngineStatus {
             version: None,
             minimum_version: MIN_ENGINE_VERSION.to_string(),
             compatible: false,
+            features: None,
             error: None,
         }
     }
@@ -998,9 +1000,14 @@ pub async fn shell_status(
             engine.path = Some(location.display_path());
             engine.source = Some(location.source.clone());
             match cli::probe_version(&location, state.write_secret()).await {
-                Ok(version) => {
-                    engine.compatible = version_at_least(&version, MIN_ENGINE_VERSION);
-                    engine.version = Some(version);
+                Ok(probe) => {
+                    engine.compatible = version_at_least(&probe.version, MIN_ENGINE_VERSION);
+                    engine.features = if engine.compatible {
+                        probe.features
+                    } else {
+                        None
+                    };
+                    engine.version = Some(probe.version);
                 }
                 Err(err) => engine.error = Some(err.info()),
             }
