@@ -73,6 +73,8 @@ pub enum CliCommandId {
     AgentConsilium,
     ExperimentStatus,
     KnowledgeSearch,
+    KnowledgeAnnPreview,
+    KnowledgeAnnCreate,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -196,6 +198,8 @@ impl CliCommandId {
             "agent_consilium" => Ok(Self::AgentConsilium),
             "experiment_status" => Ok(Self::ExperimentStatus),
             "knowledge_search" => Ok(Self::KnowledgeSearch),
+            "knowledge_ann_preview" => Ok(Self::KnowledgeAnnPreview),
+            "knowledge_ann_create" => Ok(Self::KnowledgeAnnCreate),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -283,6 +287,8 @@ impl CliCommandId {
             Self::AgentConsilium => "agent_consilium",
             Self::ExperimentStatus => "experiment_status",
             Self::KnowledgeSearch => "knowledge_search",
+            Self::KnowledgeAnnPreview => "knowledge_ann_preview",
+            Self::KnowledgeAnnCreate => "knowledge_ann_create",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -425,7 +431,8 @@ impl CliCommandId {
             | Self::TasksUpdate
             | Self::BackupCreate
             | Self::BackupRestore
-            | Self::ScheduleInstall => WriteKind::LocalState,
+            | Self::ScheduleInstall
+            | Self::KnowledgeAnnCreate => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
             }
@@ -436,7 +443,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl => Duration::from_secs(600),
-            Self::KnowledgeSearch => Duration::from_secs(180),
+            Self::KnowledgeSearch | Self::KnowledgeAnnPreview | Self::KnowledgeAnnCreate => Duration::from_secs(180),
             Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
             Self::AuthSet | Self::AuthLogout => Duration::from_secs(120),
@@ -549,6 +556,8 @@ pub struct CliArgs {
     pub knowledge_dir: Option<String>,
     pub manifest_name: Option<String>,
     pub manifest_sha256: Option<String>,
+    pub ann_name: Option<String>,
+    pub ann_sha256: Option<String>,
     pub knowledge_query: Option<String>,
     pub knowledge_mode: Option<String>,
     pub embedding_model: Option<String>,
@@ -911,7 +920,39 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                 }
                 if mode == "ann" {
                     argv.extend(["--ann-candidates".into(), "64".into()]);
+                    if args.ann_name.is_some() {
+                        argv.extend([
+                            "--ann-index".into(),
+                            knowledge_ann_path(args, false)?.display().to_string(),
+                            "--ann-index-sha256".into(),
+                            collection_id(args.ann_sha256.as_deref())?.into(),
+                        ]);
+                    }
                 }
+            }
+            argv
+        }
+        CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
+            let mut argv = vec![
+                "report".into(),
+                "knowledge-ann-build".into(),
+                "--manifest".into(),
+                knowledge_manifest(args)?.display().to_string(),
+                "--manifest-sha256".into(),
+                collection_id(args.manifest_sha256.as_deref())?.into(),
+                "--output".into(),
+                knowledge_ann_path(args, true)?.display().to_string(),
+                "--local-embedding-model".into(),
+                required_arg(args.embedding_model.as_deref(), "embeddingModel")?.into(),
+                "--strict".into(),
+                "--json".into(),
+            ];
+            if command == CliCommandId::KnowledgeAnnCreate {
+                argv.extend([
+                    "--expected-sha256".into(),
+                    collection_id(args.ann_sha256.as_deref())?.into(),
+                    "--allow-write".into(),
+                ]);
             }
             argv
         }
@@ -1866,6 +1907,8 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("knowledgeDir", args.knowledge_dir.is_some());
     add("manifestName", args.manifest_name.is_some());
     add("manifestSha256", args.manifest_sha256.is_some());
+    add("annName", args.ann_name.is_some());
+    add("annSha256", args.ann_sha256.is_some());
     add("knowledgeQuery", args.knowledge_query.is_some());
     add("knowledgeMode", args.knowledge_mode.is_some());
     add("embeddingModel", args.embedding_model.is_some());
@@ -2033,6 +2076,67 @@ fn knowledge_manifest(args: &CliArgs) -> AppResult<std::path::PathBuf> {
     Ok(path)
 }
 
+fn knowledge_ann_path(args: &CliArgs, new_file: bool) -> AppResult<std::path::PathBuf> {
+    let manifest = knowledge_manifest(args)?;
+    let name = required_arg(args.ann_name.as_deref(), "annName")?;
+    let stem = name.strip_suffix(".json").unwrap_or("");
+    if stem.is_empty()
+        || stem.len() > 81
+        || !stem
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_alphanumeric())
+        || !stem
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+        || matches!(
+            stem.to_ascii_uppercase().as_str(),
+            "CON" | "PRN" | "AUX" | "NUL"
+        )
+        || (stem.len() == 4
+            && (stem.to_ascii_uppercase().starts_with("COM")
+                || stem.to_ascii_uppercase().starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit())
+    {
+        return Err(AppError::new(
+            "INVALID_ARGUMENT",
+            "ANN artifact must be a simple JSON filename",
+        ));
+    }
+    let dir = manifest
+        .parent()
+        .ok_or_else(|| AppError::new("INVALID_PATH", "manifest parent unavailable"))?;
+    let path = dir.join(name);
+    if new_file {
+        match std::fs::symlink_metadata(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(path),
+            _ => {
+                return Err(AppError::new(
+                    "INVALID_PATH",
+                    "ANN artifact destination must not exist",
+                ))
+            }
+        }
+    }
+    let meta = std::fs::symlink_metadata(&path)
+        .map_err(|_| AppError::new("INVALID_PATH", "ANN artifact unavailable"))?;
+    if !meta.is_file()
+        || meta.file_type().is_symlink()
+        || meta.len() > 3_000_000
+        || std::fs::canonicalize(&path)
+            .ok()
+            .and_then(|p| p.parent().map(|p| p.to_path_buf()))
+            != std::fs::canonicalize(dir).ok()
+        || std::fs::canonicalize(&path).ok() == std::fs::canonicalize(&manifest).ok()
+    {
+        return Err(AppError::new(
+            "INVALID_PATH",
+            "ANN artifact must be a bounded regular file beside manifest",
+        ));
+    }
+    Ok(path)
+}
+
 fn collection_id(value: Option<&str>) -> AppResult<&str> {
     let value = required_arg(value, "collection SHA-256")?;
     if value.len() != 64
@@ -2102,14 +2206,20 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("experiment archive arguments");
     }
-    if command != CliCommandId::KnowledgeSearch
-        && (args.knowledge_dir.is_some()
-            || args.manifest_name.is_some()
-            || args.manifest_sha256.is_some()
-            || args.knowledge_query.is_some()
-            || args.knowledge_mode.is_some()
-            || args.embedding_model.is_some()
-            || args.embedding_port.is_some())
+    if !matches!(
+        command,
+        CliCommandId::KnowledgeSearch
+            | CliCommandId::KnowledgeAnnPreview
+            | CliCommandId::KnowledgeAnnCreate
+    ) && (args.ann_name.is_some()
+        || args.ann_sha256.is_some()
+        || args.knowledge_dir.is_some()
+        || args.manifest_name.is_some()
+        || args.manifest_sha256.is_some()
+        || args.knowledge_query.is_some()
+        || args.knowledge_mode.is_some()
+        || args.embedding_model.is_some()
+        || args.embedding_port.is_some())
     {
         return reject("knowledge search arguments");
     }
@@ -2151,6 +2261,8 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                     "manifestSha256",
                     "knowledgeQuery",
                     "knowledgeMode",
+                    "annName",
+                    "annSha256",
                     "embeddingModel",
                     "embeddingPort",
                 ],
@@ -2160,6 +2272,13 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             let query = required_arg(args.knowledge_query.as_deref(), "knowledgeQuery")?;
             if query.chars().count() > 400 || query.chars().any(|c| c.is_control()) {
                 return reject("invalid knowledge query");
+            }
+            if args.ann_name.is_some() || args.ann_sha256.is_some() {
+                if args.knowledge_mode.as_deref() != Some("ann") {
+                    return reject("persistent index requires ANN");
+                }
+                knowledge_ann_path(args, false)?;
+                collection_id(args.ann_sha256.as_deref())?;
             }
             match args.knowledge_mode.as_deref() {
                 Some("lexical")
@@ -2185,6 +2304,40 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                     )?;
                 }
                 _ => return reject("invalid knowledge mode or embedding arguments"),
+            }
+        }
+        CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
+            reject_unexpected_args(
+                command,
+                args,
+                &[
+                    "knowledgeDir",
+                    "manifestName",
+                    "manifestSha256",
+                    "annName",
+                    "annSha256",
+                    "embeddingModel",
+                ],
+            )?;
+            knowledge_manifest(args)?;
+            collection_id(args.manifest_sha256.as_deref())?;
+            knowledge_ann_path(args, true)?;
+            let model = required_arg(args.embedding_model.as_deref(), "embeddingModel")?;
+            if model.len() > 128
+                || !model
+                    .as_bytes()
+                    .first()
+                    .is_some_and(|b| b.is_ascii_alphanumeric())
+                || !model
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+            {
+                return reject("invalid embedding model alias");
+            }
+            if command == CliCommandId::KnowledgeAnnCreate {
+                collection_id(args.ann_sha256.as_deref())?;
+            } else if args.ann_sha256.is_some() {
+                return reject("preview accepts no artifact digest");
             }
         }
         CliCommandId::AgentConsilium => {
@@ -5058,6 +5211,72 @@ mod tests {
         assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
         args.embedding_model = Some("--allow-cloud-review".into());
         assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn persistent_ann_preview_create_and_search_have_distinct_gates() {
+        let preview = CliCommandId::parse("knowledge_ann_preview").unwrap();
+        let create = CliCommandId::parse("knowledge_ann_create").unwrap();
+        let search = CliCommandId::KnowledgeSearch;
+        assert_eq!(preview.write_kind(), WriteKind::None);
+        assert_eq!(create.write_kind(), WriteKind::LocalState);
+        assert!(!create.requires_config());
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("manifest.json"), b"{}").unwrap();
+        let mut args = CliArgs {
+            knowledge_dir: Some(root.path().display().to_string()),
+            manifest_name: Some("manifest.json".into()),
+            manifest_sha256: Some("a".repeat(64)),
+            ann_name: Some("ann-index.json".into()),
+            embedding_model: Some("mock".into()),
+            ..Default::default()
+        };
+        let argv = build_argv(preview, &args).unwrap();
+        assert_eq!(&argv[..2], ["report", "knowledge-ann-build"]);
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(!root.path().join("ann-index.json").exists());
+        assert!(build_argv(create, &args).is_err());
+        args.ann_sha256 = Some("b".repeat(64));
+        assert!(build_argv(preview, &args).is_err());
+        let argv = build_argv(create, &args).unwrap();
+        assert!(argv.contains(&"--allow-write".into()));
+        assert!(argv
+            .windows(2)
+            .any(|pair| pair[0] == "--expected-sha256" && pair[1] == "b".repeat(64)));
+        args.allow_write = Some(true);
+        assert!(build_argv(create, &args).is_err());
+        args.allow_write = None;
+        for bad in [
+            "../ann.json",
+            "CON.json",
+            "manifest.json",
+            "--allow-write",
+            "ann.txt",
+        ] {
+            args.ann_name = Some(bad.into());
+            assert!(build_argv(create, &args).is_err(), "{bad}");
+        }
+        args.ann_name = Some("ann-index.json".into());
+        args.knowledge_query = Some("noindex".into());
+        args.knowledge_mode = Some("ann".into());
+        assert!(build_argv(search, &args).is_err());
+        std::fs::write(root.path().join("ann-index.json"), b"{}").unwrap();
+        let argv = build_argv(search, &args).unwrap();
+        assert!(argv.contains(&"--ann-index".into()));
+        assert!(argv
+            .windows(2)
+            .any(|pair| pair[0] == "--ann-index-sha256" && pair[1] == "b".repeat(64)));
+        assert!(!argv.contains(&"--allow-write".into()));
+        args.knowledge_mode = Some("cosine".into());
+        assert!(build_argv(search, &args).is_err());
+        args.knowledge_mode = Some("ann".into());
+        args.ann_sha256 = None;
+        assert!(build_argv(search, &args).is_err());
+        args.ann_sha256 = Some("b".repeat(64));
+        args.knowledge_query = None;
+        args.knowledge_mode = None;
+        assert!(build_argv(create, &args).is_err());
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
     }
 
     #[test]

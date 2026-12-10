@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 use toml_edit::DocumentMut;
@@ -1314,7 +1314,12 @@ pub async fn cli_run(
         args.experiment_archive = Some(allowed.display().to_string());
     }
 
-    if command == CliCommandId::KnowledgeSearch {
+    if matches!(
+        command,
+        CliCommandId::KnowledgeSearch
+            | CliCommandId::KnowledgeAnnPreview
+            | CliCommandId::KnowledgeAnnCreate
+    ) {
         let path = args
             .knowledge_dir
             .as_deref()
@@ -1341,6 +1346,8 @@ pub async fn cli_run(
         | CliCommandId::PortfolioList
         | CliCommandId::ExperimentStatus
         | CliCommandId::KnowledgeSearch
+        | CliCommandId::KnowledgeAnnPreview
+        | CliCommandId::KnowledgeAnnCreate
         | CliCommandId::GeoContent
         | CliCommandId::GeoPolicy
         | CliCommandId::GeoTopics
@@ -1357,6 +1364,9 @@ pub async fn cli_run(
         CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
         CliCommandId::ExperimentStatus => Some("report.experiment_status.v1"),
         CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
+        CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
+            Some("report.multi_graph_ann_artifact.v1")
+        }
         _ => None,
     };
     if let Some(feature) = feature {
@@ -1382,6 +1392,11 @@ pub async fn cli_run(
                             .all(|f| ids.iter().any(|id| id == f)),
                             _ => false,
                         })
+                    && (args.ann_name.is_none()
+                        || command != CliCommandId::KnowledgeSearch
+                        || ids
+                            .iter()
+                            .any(|id| id == "report.multi_graph_ann_artifact.v1"))
                     && (command != CliCommandId::AgentConsilium
                         || (ids.iter().any(|id| id == "report.agent_typed_context.v1")
                             && ids.iter().any(|id| id == "report.agent_consensus.v1")))
@@ -1391,6 +1406,29 @@ pub async fn cli_run(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
             ));
+        }
+    }
+    if command == CliCommandId::KnowledgeAnnCreate {
+        // Native consent cannot be forged by the webview. The engine independently
+        // recomputes the preview digest and refuses overwrite.
+        cli::build_argv(command, &args)?;
+        if run_id.is_some() {
+            return Err(AppError::new(
+                "INVALID_ARGUMENT",
+                "ANN creation is not cancellable",
+            ));
+        }
+        let approved = app.dialog().message(format!(
+            "Create a new local ANN index? No existing file will be overwritten.\n\nDirectory: {}\nFile: {}\nManifest: {}\nManifest SHA-256: {}\nModel: {}\nArtifact SHA-256: {}",
+            args.knowledge_dir.as_deref().unwrap_or(""),
+            args.ann_name.as_deref().unwrap_or(""),
+            args.manifest_name.as_deref().unwrap_or(""),
+            args.manifest_sha256.as_deref().unwrap_or(""),
+            args.embedding_model.as_deref().unwrap_or(""),
+            args.ann_sha256.as_deref().unwrap_or("")
+        )).title("Create ANN index").buttons(MessageDialogButtons::OkCancel).blocking_show();
+        if !approved {
+            return Err(AppError::new("CANCELLED", "ANN creation cancelled"));
         }
     }
     let result = match run_id.as_deref() {

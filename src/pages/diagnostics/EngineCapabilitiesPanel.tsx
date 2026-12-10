@@ -23,6 +23,7 @@ const FEATURES = [
   "report.multi_graph_cache.v1",
   "report.multi_graph_ann.v1",
   "report.multi_graph_ann_artifact.v1",
+  "report.multi_graph_ann_artifact.v1",
   "report.agent_consensus.v1",
   "report.agent_snapshot_bound.v1",
   "report.agent_mistral.v1",

@@ -562,3 +562,21 @@ scoped node IDs, incident edges and truncation metadata. Same node IDs in
 different graphs remain separate. The fixtures are actual CLI responses
 with deterministic mock embeddings. No live model or native WebView
 qualification. Persistent ANN artifact management remains CLI-only.
+
+### Persistent multi-graph ANN artifacts (W7)
+
+The Knowledge panel exposes a separate offline preview and local creation flow
+only when the engine declares the ANN artifact capability. Rust admits only
+simple JSON filenames within the native-approved knowledge directory; the
+manifest and existing artifact must be bounded regular files. Preview refuses
+an existing destination and does not write. Creation requires the exact preview
+SHA-256 and a native confirmation showing destination, manifest identity and
+embedding model. The engine independently recomputes the digest and never
+overwrites an existing artifact. Persistent search passes both artifact filename
+and SHA-256 to the engine, keeps the 64-candidate budget, and checks the
+returned persistent index flag and artifact digest. No provider writes or
+model promotion are authorized. Preview/create perform no model calls; search
+still uses the trusted local embedding endpoint and verifies vector compatibility.
+A changed manifest, filename or model invalidates the UI preview.
+The stored CLI fixtures come from Backend 0.18.0 synthetic cached-graph
+fixtures with mocked embeddings, not a real model or production corpus.

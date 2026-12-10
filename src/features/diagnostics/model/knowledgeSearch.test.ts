@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {parseKnowledge} from "./knowledgeSearch";
+import {parseKnowledge,parseAnnReceipt} from "./knowledgeSearch";
 import lexical from "./knowledge-lexical.fixture.json";
 import cosine from "./knowledge-cosine.fixture.json";
 import hybrid from "./knowledge-hybrid.fixture.json";
@@ -29,5 +29,30 @@ describe("actual CLI knowledge snapshots",()=>{
     expect(parse({...d,hits:d.hits.map(h=>({...h,edges:h.edges.map(e=>({...e,source_kind:"unknown"}))}))})).toBeNull();
     expect(parse(d,{...m,truncated:false})).toBeNull();
     expect(parseKnowledge(d,m,sha,"cosine","mock")).toBeNull();
+  });
+});
+
+import preview from "./knowledge-ann-preview.fixture.json";
+import created from "./knowledge-ann-created.fixture.json";
+import persistent from "./knowledge-ann-persistent.fixture.json";
+
+describe("actual persistent ANN CLI receipts",()=>{
+  const manifest=preview.data.manifest_sha256;
+  const digest=preview.data.artifact_sha256;
+  it("validates preview, creation and matching persisted search",()=>{
+    expect(parseAnnReceipt(preview.data,preview.meta,manifest,"mock",false)?.sha).toBe(digest);
+    expect(parseAnnReceipt(created.data,created.meta,manifest,"mock",true,digest)?.created).toBe(true);
+    expect(parseKnowledge(persistent.data,persistent.meta,manifest,"ann","mock",digest)?.hits).toHaveLength(10);
+    expect(parseKnowledge(persistent.data,persistent.meta,manifest,"ann","mock")).toBeNull();
+    expect(parseKnowledge(ann.data,ann.meta,ann.data.manifest_sha256,"ann","mock",digest)).toBeNull();
+  });
+  it("rejects wrong identity, phase, bounds and authorization",()=>{
+    const parse=(data:unknown=preview.data,meta:unknown=preview.meta)=>parseAnnReceipt(data,meta,manifest,"mock",false);
+    for(const patch of [{created:true},{model:"wrong"},{manifest_sha256:"0".repeat(64)},{artifact_bytes:3000001},{dimensions:1025},{node_count:0},{model_promotion_authorized:true}]){
+      expect(parse({...preview.data,...patch})).toBeNull();
+    }
+    expect(parse(preview.data,{...preview.meta,request_count:1})).toBeNull();
+    expect(parseAnnReceipt(created.data,created.meta,manifest,"mock",true,"0".repeat(64))).toBeNull();
+    expect(parseKnowledge(persistent.data,persistent.meta,manifest,"ann","mock","0".repeat(64))).toBeNull();
   });
 });
