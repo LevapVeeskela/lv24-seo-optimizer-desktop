@@ -17,6 +17,9 @@ export const CLI_COMMAND_IDS = [
   "experiment_status",
   "experiment_decision_preview",
   "experiment_decision_record",
+  "experiment_register_preview",
+  "experiment_register_record",
+  "experiment_power",
   "knowledge_search",
   "knowledge_ann_preview",
   "knowledge_ann_create",
@@ -111,6 +114,11 @@ export interface CliArgs {
   experimentReason?: "review_finished" | "intervention_cancelled" | "data_unavailable" | "protocol_error";
   expectedResults?: string[];
   decisionSha256?: string;
+  protocolName?: string;
+  assumedEffect?: number;
+  pairSd?: number;
+  targetPower?: number;
+  designEffect?: number;
   knowledgeDir?: string;
   manifestName?: string;
   manifestSha256?: string;

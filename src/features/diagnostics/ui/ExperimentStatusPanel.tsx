@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
+import { ExperimentPreparationPanel } from "./ExperimentPreparationPanel";
 import { parseExperimentStatus, parseExperimentDecision, type ExperimentReason } from "../model/experimentStatus";
 
 export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
@@ -22,6 +23,8 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
   const [pickError,setPickError]=useState(false);
   const [result,setResult]=useState<{archive:string;protocol:string;value:Envelope<unknown>}|null>(null);
   const supported=!engine.loading&&!engine.offline&&engineFeatureState(engine.status,"report.experiment_status.v1")==="supported";
+  const preparationSupported=!engine.loading&&!engine.offline&&["report.experiment_archive.v1","report.experiment_power.v1"].some(f=>engineFeatureState(engine.status,f)==="supported");
+  const usable=supported||preparationSupported;
   const valid=!!archive&&/^[a-f0-9]{64}$/.test(protocol);
   const envelope=supported&&result?.archive===archive&&result?.protocol===protocol?result.value:null;
   const status=envelope?.ok?parseExperimentStatus(envelope.data,protocol,envelope.meta.truncated):null;
@@ -46,7 +49,7 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
     }finally{setBusy(false);}
   }
   async function pick(){
-    if(!supported||busy)return;
+    if(!usable||busy)return;
     setBusy(true);setPickError(false);
     try{
       const path=await pickDirectory();
@@ -69,14 +72,15 @@ export const ExperimentStatusPanel=observer(function ExperimentStatusPanel(){
     <form onSubmit={e=>{e.preventDefault();void run();}}>
       <Field id="experiment-archive" label={t("diagnostics.experiment.archive")}>
         <Input id="experiment-archive" readOnly value={archive}/>
-        <Button type="button" variant="secondary" disabled={!supported||busy} onClick={()=>void pick()}>{t("diagnostics.experiment.pick")}</Button>
+        <Button type="button" variant="secondary" disabled={!usable||busy} onClick={()=>void pick()}>{t("diagnostics.experiment.pick")}</Button>
       </Field>
       <Field id="experiment-protocol" label={t("diagnostics.experiment.protocol")} required>
         <Input id="experiment-protocol" required maxLength={64} pattern="[a-f0-9]{64}" value={protocol}
-          disabled={!supported||busy} onChange={e=>{setProtocol(e.target.value);setResult(null);setDecisionResult(null);}}/>
+          disabled={!usable||busy} onChange={e=>{setProtocol(e.target.value);setResult(null);setDecisionResult(null);}}/>
       </Field>
       <Button type="submit" loading={busy} disabled={!supported||!valid}>{t("diagnostics.experiment.run")}</Button>
     </form>
+    {preparationSupported&&<ExperimentPreparationPanel key={JSON.stringify([archive,protocol])} archive={archive} protocol={protocol} busy={busy} setBusy={setBusy} onRegistered={()=>{setResult(null);setDecisionResult(null);}}/>}
     {envelope&&!envelope.ok&&<Notice variant="error">{envelope.error.code}: {envelope.error.message}</Notice>}
     {envelope?.ok&&!status&&<Notice variant="error">{t("diagnostics.aeo.invalid")}</Notice>}
     {envelope?.ok&&status&&<>
