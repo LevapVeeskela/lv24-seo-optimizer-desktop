@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "local_experiment_lifecycle_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "declared_pairs": 20,
+    "pre1_start": "2026-10-01",
+    "window_days": 7,
+    "state": "registered",
+    "result_count": 0,
+    "results": [],
+    "selected_result_sha256": null,
+    "trusted_preregistration_timestamp": false,
+    "automatic_actions_authorized": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 0,
+    "truncated": true,
+    "request_count": 0,
+    "complete": false,
+    "limitations": [
+      "Local hash and structural binding checks only; result statistics are not recomputed.",
+      "No trusted timestamp, causal claim, completeness proof or result selection.",
+      "Inspect an existing trusted quiescent archive; no writes or network calls.",
+      "Registered-only, multiple or inconclusive results are strict-incomplete."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

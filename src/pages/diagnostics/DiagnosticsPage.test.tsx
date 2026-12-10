@@ -91,6 +91,14 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.evidence_graph.v1"])).toContain("The selected engine does not declare the evidence graph interface");
   });
 
+  it("gates experiment archive inspection on explicit engine capability",()=>{
+    expect(renderPage()).toContain("The selected engine does not declare experiment inspection");
+    const enabled=renderPage(false,["report.experiment_status.v1"]);
+    expect(enabled).not.toContain("The selected engine does not declare experiment inspection");
+    expect(enabled).toContain("Choose archive folder");
+    expect(enabled).toContain("Inspect experiment");
+  });
+
   it("has no write action on the diagnostics page", () => {
     const html = renderPage();
     expect(html).not.toContain("allowWrite");

@@ -70,6 +70,7 @@ pub enum CliCommandId {
     RobustAnomalies,
     EvidenceGraph,
     ActionCatalogue,
+    ExperimentStatus,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -190,6 +191,7 @@ impl CliCommandId {
             "robust_anomalies" => Ok(Self::RobustAnomalies),
             "evidence_graph" => Ok(Self::EvidenceGraph),
             "action_catalogue" => Ok(Self::ActionCatalogue),
+            "experiment_status" => Ok(Self::ExperimentStatus),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -274,6 +276,7 @@ impl CliCommandId {
             Self::RobustAnomalies => "robust_anomalies",
             Self::EvidenceGraph => "evidence_graph",
             Self::ActionCatalogue => "action_catalogue",
+            Self::ExperimentStatus => "experiment_status",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -462,6 +465,7 @@ impl CliCommandId {
             | Self::TasksAdd
             | Self::TasksUpdate
             | Self::PortfolioList
+            | Self::ExperimentStatus
             | Self::ScheduleInstall
             | Self::BingSitemaps
             | Self::BingIssues
@@ -524,6 +528,8 @@ pub struct CliArgs {
     pub previous_run: Option<u64>,
     pub current_run: Option<u64>,
     pub graph_depth: Option<u32>,
+    pub experiment_archive: Option<String>,
+    pub protocol_sha256: Option<String>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     pub observations: Option<bool>,
@@ -849,6 +855,21 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::ExperimentStatus => vec![
+            "report".into(),
+            "experiment-status".into(),
+            "--archive-dir".into(),
+            validate_directory_path(
+                required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                "experiment archive",
+            )?
+            .display()
+            .to_string(),
+            "--protocol-sha256".into(),
+            collection_id(args.protocol_sha256.as_deref())?.into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::ActionCatalogue => vec![
             "report".into(),
             "action-plan".into(),
@@ -1732,6 +1753,8 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("previousRun", args.previous_run.is_some());
     add("currentRun", args.current_run.is_some());
     add("graphDepth", args.graph_depth.is_some());
+    add("experimentArchive", args.experiment_archive.is_some());
+    add("protocolSha256", args.protocol_sha256.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("observations", args.observations.is_some());
@@ -1898,6 +1921,11 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("graph arguments");
     }
+    if command != CliCommandId::ExperimentStatus
+        && (args.experiment_archive.is_some() || args.protocol_sha256.is_some())
+    {
+        return reject("experiment archive arguments");
+    }
     // The per-URL list and the sitemap-source switch belong to `bing_submit`.
     // A single top-level guard keeps every other arm from silently ignoring
     // them as the command surface grows.
@@ -1926,6 +1954,14 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::ExperimentStatus => {
+            reject_unexpected_args(command, args, &["experimentArchive", "protocolSha256"])?;
+            validate_directory_path(
+                required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                "experiment archive",
+            )?;
+            collection_id(args.protocol_sha256.as_deref())?;
+        }
         CliCommandId::EvidenceGraph | CliCommandId::ActionCatalogue => {
             reject_unexpected_args(
                 command,
@@ -4689,6 +4725,40 @@ pub async fn probe_version(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn experiment_status_fixed_read_only_argv() {
+        let c = CliCommandId::parse("experiment_status").unwrap();
+        assert!(!c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().display().to_string();
+        let sha = "a".repeat(64);
+        let mut args = CliArgs {
+            experiment_archive: Some(path.clone()),
+            protocol_sha256: Some(sha.clone()),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(c, &args).unwrap(),
+            vec![
+                "report",
+                "experiment-status",
+                "--archive-dir",
+                &path,
+                "--protocol-sha256",
+                &sha,
+                "--strict",
+                "--json"
+            ]
+        );
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        args.allow_write = Some(true);
+        assert!(build_argv(c, &args).is_err());
+        args.allow_write = None;
+        args.protocol_sha256 = Some("--allow-write".into());
+        assert!(build_argv(c, &args).is_err());
+    }
 
     #[test]
     fn action_catalogue_fixed_read_only_argv() {
