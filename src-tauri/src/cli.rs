@@ -72,6 +72,8 @@ pub enum CliCommandId {
     ActionCatalogue,
     AgentConsilium,
     ExperimentStatus,
+    ExperimentDecisionPreview,
+    ExperimentDecisionRecord,
     KnowledgeSearch,
     KnowledgeAnnPreview,
     KnowledgeAnnCreate,
@@ -197,6 +199,8 @@ impl CliCommandId {
             "action_catalogue" => Ok(Self::ActionCatalogue),
             "agent_consilium" => Ok(Self::AgentConsilium),
             "experiment_status" => Ok(Self::ExperimentStatus),
+            "experiment_decision_preview" => Ok(Self::ExperimentDecisionPreview),
+            "experiment_decision_record" => Ok(Self::ExperimentDecisionRecord),
             "knowledge_search" => Ok(Self::KnowledgeSearch),
             "knowledge_ann_preview" => Ok(Self::KnowledgeAnnPreview),
             "knowledge_ann_create" => Ok(Self::KnowledgeAnnCreate),
@@ -286,6 +290,8 @@ impl CliCommandId {
             Self::ActionCatalogue => "action_catalogue",
             Self::AgentConsilium => "agent_consilium",
             Self::ExperimentStatus => "experiment_status",
+            Self::ExperimentDecisionPreview => "experiment_decision_preview",
+            Self::ExperimentDecisionRecord => "experiment_decision_record",
             Self::KnowledgeSearch => "knowledge_search",
             Self::KnowledgeAnnPreview => "knowledge_ann_preview",
             Self::KnowledgeAnnCreate => "knowledge_ann_create",
@@ -432,6 +438,7 @@ impl CliCommandId {
             | Self::BackupCreate
             | Self::BackupRestore
             | Self::ScheduleInstall
+            | Self::ExperimentDecisionRecord
             | Self::KnowledgeAnnCreate => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
@@ -482,6 +489,8 @@ impl CliCommandId {
             | Self::TasksUpdate
             | Self::PortfolioList
             | Self::ExperimentStatus
+            | Self::ExperimentDecisionPreview
+            | Self::ExperimentDecisionRecord
             | Self::ScheduleInstall
             | Self::BingSitemaps
             | Self::BingIssues
@@ -553,6 +562,10 @@ pub struct CliArgs {
     pub expected_catalogue_sha256: Option<String>,
     pub experiment_archive: Option<String>,
     pub protocol_sha256: Option<String>,
+    pub experiment_decision: Option<String>,
+    pub experiment_reason: Option<String>,
+    pub expected_results: Option<Vec<String>>,
+    pub decision_sha256: Option<String>,
     pub knowledge_dir: Option<String>,
     pub manifest_name: Option<String>,
     pub manifest_sha256: Option<String>,
@@ -991,6 +1004,40 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             "--strict".into(),
             "--json".into(),
         ],
+        CliCommandId::ExperimentDecisionPreview | CliCommandId::ExperimentDecisionRecord => {
+            let mut argv = vec![
+                "report".into(),
+                "experiment-decide".into(),
+                "--archive-dir".into(),
+                validate_directory_path(
+                    required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                    "experiment archive",
+                )?
+                .display()
+                .to_string(),
+                "--protocol-sha256".into(),
+                collection_id(args.protocol_sha256.as_deref())?.into(),
+                "--decision".into(),
+                required_arg(args.experiment_decision.as_deref(), "experimentDecision")?.into(),
+                "--reason".into(),
+                required_arg(args.experiment_reason.as_deref(), "experimentReason")?.into(),
+                "--json".into(),
+            ];
+            for hash in args.expected_results.as_deref().unwrap_or_default() {
+                argv.extend([
+                    "--expected-result".into(),
+                    collection_id(Some(hash))?.into(),
+                ]);
+            }
+            if command == CliCommandId::ExperimentDecisionRecord {
+                argv.extend([
+                    "--decision-sha256".into(),
+                    collection_id(args.decision_sha256.as_deref())?.into(),
+                    "--allow-write".into(),
+                ]);
+            }
+            argv
+        }
         CliCommandId::ExperimentStatus => vec![
             "report".into(),
             "experiment-status".into(),
@@ -1904,6 +1951,10 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     );
     add("experimentArchive", args.experiment_archive.is_some());
     add("protocolSha256", args.protocol_sha256.is_some());
+    add("experimentDecision", args.experiment_decision.is_some());
+    add("experimentReason", args.experiment_reason.is_some());
+    add("expectedResults", args.expected_results.is_some());
+    add("decisionSha256", args.decision_sha256.is_some());
     add("knowledgeDir", args.knowledge_dir.is_some());
     add("manifestName", args.manifest_name.is_some());
     add("manifestSha256", args.manifest_sha256.is_some());
@@ -2201,8 +2252,17 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("consilium arguments");
     }
-    if command != CliCommandId::ExperimentStatus
-        && (args.experiment_archive.is_some() || args.protocol_sha256.is_some())
+    if !matches!(
+        command,
+        CliCommandId::ExperimentStatus
+            | CliCommandId::ExperimentDecisionPreview
+            | CliCommandId::ExperimentDecisionRecord
+    ) && (args.experiment_archive.is_some()
+        || args.protocol_sha256.is_some()
+        || args.experiment_decision.is_some()
+        || args.experiment_reason.is_some()
+        || args.expected_results.is_some()
+        || args.decision_sha256.is_some())
     {
         return reject("experiment archive arguments");
     }
@@ -2371,6 +2431,51 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             review_port(args.reviewer_port)?;
             collection_id(args.expected_graph_sha256.as_deref())?;
             collection_id(args.expected_catalogue_sha256.as_deref())?;
+        }
+        CliCommandId::ExperimentDecisionPreview | CliCommandId::ExperimentDecisionRecord => {
+            reject_unexpected_args(
+                command,
+                args,
+                &[
+                    "experimentArchive",
+                    "protocolSha256",
+                    "experimentDecision",
+                    "experimentReason",
+                    "expectedResults",
+                    "decisionSha256",
+                ],
+            )?;
+            validate_directory_path(
+                required_arg(args.experiment_archive.as_deref(), "experimentArchive")?,
+                "experiment archive",
+            )?;
+            collection_id(args.protocol_sha256.as_deref())?;
+            let hashes = args
+                .expected_results
+                .as_deref()
+                .ok_or_else(|| AppError::new("INVALID_ARGUMENT", "expectedResults is required"))?;
+            if hashes.len() > 32 || hashes.windows(2).any(|p| p[0] >= p[1]) {
+                return reject("invalid result inventory");
+            }
+            for hash in hashes {
+                collection_id(Some(hash))?;
+            }
+            match (
+                args.experiment_decision.as_deref(),
+                args.experiment_reason.as_deref(),
+            ) {
+                (Some("completed"), Some("review_finished")) if !hashes.is_empty() => {}
+                (
+                    Some("cancelled"),
+                    Some("intervention_cancelled" | "data_unavailable" | "protocol_error"),
+                ) if hashes.is_empty() => {}
+                _ => return reject("invalid terminal decision or reason"),
+            }
+            if command == CliCommandId::ExperimentDecisionRecord {
+                collection_id(args.decision_sha256.as_deref())?;
+            } else if args.decision_sha256.is_some() {
+                return reject("preview accepts no decision digest");
+            }
         }
         CliCommandId::ExperimentStatus => {
             reject_unexpected_args(command, args, &["experimentArchive", "protocolSha256"])?;
@@ -5211,6 +5316,57 @@ mod tests {
         assert!(build_argv(c, &args).unwrap().contains(&"--hybrid".into()));
         args.embedding_model = Some("--allow-cloud-review".into());
         assert!(build_argv(c, &args).is_err());
+    }
+
+    #[test]
+    fn experiment_terminal_decision_requires_exact_inventory_and_digest() {
+        let preview = CliCommandId::parse("experiment_decision_preview").unwrap();
+        let record = CliCommandId::parse("experiment_decision_record").unwrap();
+        assert_eq!(preview.write_kind(), WriteKind::None);
+        assert_eq!(record.write_kind(), WriteKind::LocalState);
+        assert!(!record.requires_config());
+        let root = tempfile::tempdir().unwrap();
+        let mut args = CliArgs {
+            experiment_archive: Some(root.path().display().to_string()),
+            protocol_sha256: Some("a".repeat(64)),
+            experiment_decision: Some("completed".into()),
+            experiment_reason: Some("review_finished".into()),
+            expected_results: Some(vec!["b".repeat(64), "c".repeat(64)]),
+            ..Default::default()
+        };
+        let argv = build_argv(preview, &args).unwrap();
+        assert_eq!(&argv[..2], ["report", "experiment-decide"]);
+        assert_eq!(argv.iter().filter(|x| *x == "--expected-result").count(), 2);
+        assert!(!argv.contains(&"--allow-write".into()));
+        assert!(build_argv(record, &args).is_err());
+        args.decision_sha256 = Some("d".repeat(64));
+        assert!(build_argv(preview, &args).is_err());
+        let argv = build_argv(record, &args).unwrap();
+        assert!(argv.contains(&"--allow-write".into()));
+        assert!(argv
+            .windows(2)
+            .any(|p| p[0] == "--decision-sha256" && p[1] == "d".repeat(64)));
+        for hashes in [
+            vec![],
+            vec!["b".repeat(64), "b".repeat(64)],
+            vec!["c".repeat(64), "b".repeat(64)],
+            vec!["--allow-write".into()],
+            vec!["b".repeat(64); 33],
+        ] {
+            args.expected_results = Some(hashes);
+            assert!(build_argv(record, &args).is_err());
+        }
+        args.experiment_decision = Some("cancelled".into());
+        args.experiment_reason = Some("data_unavailable".into());
+        args.expected_results = Some(vec![]);
+        assert!(build_argv(record, &args).is_ok());
+        args.allow_write = Some(true);
+        assert!(build_argv(record, &args).is_err());
+        args.allow_write = None;
+        assert!(build_argv(CliCommandId::ExperimentStatus, &args).is_err());
+        assert!(build_argv(CliCommandId::Version, &args).is_err());
+        args.experiment_reason = Some("--allow-write".into());
+        assert!(build_argv(record, &args).is_err());
     }
 
     #[test]

@@ -1305,7 +1305,12 @@ pub async fn cli_run(
         args.root = Some(allowed.display().to_string());
     }
 
-    if command == CliCommandId::ExperimentStatus {
+    if matches!(
+        command,
+        CliCommandId::ExperimentStatus
+            | CliCommandId::ExperimentDecisionPreview
+            | CliCommandId::ExperimentDecisionRecord
+    ) {
         let path = args
             .experiment_archive
             .as_deref()
@@ -1345,6 +1350,8 @@ pub async fn cli_run(
         | CliCommandId::LogsAnalyze
         | CliCommandId::PortfolioList
         | CliCommandId::ExperimentStatus
+        | CliCommandId::ExperimentDecisionPreview
+        | CliCommandId::ExperimentDecisionRecord
         | CliCommandId::KnowledgeSearch
         | CliCommandId::KnowledgeAnnPreview
         | CliCommandId::KnowledgeAnnCreate
@@ -1363,6 +1370,9 @@ pub async fn cli_run(
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
         CliCommandId::AgentConsilium => Some("report.agent_snapshot_bound.v1"),
         CliCommandId::ExperimentStatus => Some("report.experiment_status.v1"),
+        CliCommandId::ExperimentDecisionPreview | CliCommandId::ExperimentDecisionRecord => {
+            Some("report.experiment_decision.v1")
+        }
         CliCommandId::KnowledgeSearch => Some("report.multi_graph_lexical.v1"),
         CliCommandId::KnowledgeAnnPreview | CliCommandId::KnowledgeAnnCreate => {
             Some("report.multi_graph_ann_artifact.v1")
@@ -1406,6 +1416,27 @@ pub async fn cli_run(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
             ));
+        }
+    }
+    if command == CliCommandId::ExperimentDecisionRecord {
+        cli::build_argv(command, &args)?;
+        if run_id.is_some() {
+            return Err(AppError::new(
+                "INVALID_ARGUMENT",
+                "Experiment decision is not cancellable",
+            ));
+        }
+        let approved = app.dialog().message(format!(
+            "Record an immutable local experiment decision? This does not authorize deployment or change statistical results.\n\nArchive: {}\nProtocol SHA-256: {}\nDecision: {}\nReason: {}\nResult count: {}\nDecision SHA-256: {}",
+            args.experiment_archive.as_deref().unwrap_or(""),
+            args.protocol_sha256.as_deref().unwrap_or(""),
+            args.experiment_decision.as_deref().unwrap_or(""),
+            args.experiment_reason.as_deref().unwrap_or(""),
+            args.expected_results.as_ref().map_or(0, Vec::len),
+            args.decision_sha256.as_deref().unwrap_or("")
+        )).title("Record experiment decision").buttons(MessageDialogButtons::OkCancel).blocking_show();
+        if !approved {
+            return Err(AppError::new("CANCELLED", "Experiment decision cancelled"));
         }
     }
     if command == CliCommandId::KnowledgeAnnCreate {

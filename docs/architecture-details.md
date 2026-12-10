@@ -546,7 +546,7 @@ The user chooses the trusted local endpoints; aliases do not attest weights
 or server implementation. No automatic execution or cloud authorization.
 ## Experiment archive inspection
 
-Diagnostics offers read-only experiment-status with a protocol SHA-256 and exact directory selected through the existing native picker. Native code requires the directory approval and rechecks the capability, sends fixed strict JSON argv without config or write options. The UI validates the returned inventory, counts, verdicts, terminal decision and strict-incomplete state; no result selection or decision mutation. Fixtures come from actual Backend e463def CLI on synthetic registered, evaluated and completed-with-multiple-results archives. No native WebView/package qualification implied. Directory approval is shared with the existing picker, not an unrestricted path grant.
+Diagnostics offers read-only experiment-status with a protocol SHA-256 and exact directory selected through the existing native picker. Native code requires the directory approval and rechecks the capability, sends fixed strict JSON argv without config or write options. The UI validates the returned inventory, counts, verdicts, terminal decision and strict-incomplete state; no result selection or decision mutation during inspection. Fixtures come from actual Backend e463def CLI on synthetic registered, evaluated and completed-with-multiple-results archives. No native WebView/package qualification implied. Directory approval is shared with the existing picker, not an unrestricted path grant.
 
 ## Federated knowledge search
 
@@ -580,3 +580,7 @@ still uses the trusted local embedding endpoint and verifies vector compatibilit
 A changed manifest, filename or model invalidates the UI preview.
 The stored CLI fixtures come from Backend 0.18.0 synthetic cached-graph
 fixtures with mocked embeddings, not a real model or production corpus.
+
+### Terminal experiment decisions (W7)
+
+In addition to read-only status inspection, the explicitly capability-gated `experiment_decision_preview` and `experiment_decision_record` operations expose the Backend's immutable local terminal decision. The GUI presents all results, derives completed/review_finished only for a nonempty inventory, and offers the three cancellation reasons only when no result exists. Rust requires a native-selected archive, sorted unique lowercase digests (maximum 32), fixed decision/reason combinations, no unrelated arguments, and a preview digest for recording. The record action requires native confirmation and passes the engine's independent digest and inventory checks; no provider write, result selection, causal inference or deployment authority. The UI validates the receipt, refreshes status after recording and discards a preview on archive, protocol or reason changes. Actual Backend 0.18.0 CLI fixtures cover preview/record for both completed (two synthetic evaluations) and cancelled (zero evaluations). Native desktop dialog interaction remains to be qualified.

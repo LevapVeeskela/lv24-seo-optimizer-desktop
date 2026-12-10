@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "local_experiment_terminal_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "decision": "cancelled",
+    "reason": "data_unavailable",
+    "result_sha256s": [],
+    "automatic_actions_authorized": false,
+    "trusted_timestamp": false,
+    "decision_sha256": "d14d1bc749f522dd446b1a6db33d1dfa911d797d27c082164ab10ea21b50b223",
+    "artifact_name": "decision-49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504.json",
+    "recorded": false,
+    "created": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "request_count": 0,
+    "complete": false,
+    "truncated": false,
+    "limitations": [
+      "Explicit local terminal decision, not a change to any statistical verdict.",
+      "No trusted timestamp or external attestation; no deployment or automatic action.",
+      "Cooperative writers use an exclusive lock; use a trusted quiescent archive."
+    ]
+  },
+  "warnings": []
+}

@@ -71,3 +71,20 @@ export function parseExperimentStatus(value:unknown,protocol:string,truncated:un
   }
   return {state,declared:value.declared_pairs,start:value.pre1_start,days:value.window_days,results,terminal};
 }
+
+export type ExperimentDecision = "completed" | "cancelled";
+export type ExperimentReason = "review_finished" | "intervention_cancelled" | "data_unavailable" | "protocol_error";
+export function parseExperimentDecision(data:unknown,meta:unknown,protocol:string,decision:ExperimentDecision,reason:ExperimentReason,results:string[],recorded:boolean,expected?:string){
+  if(!sha(protocol)||!record(data)||!record(meta)||data.profile!=="local_experiment_terminal_v1"||
+    data.protocol_sha256!==protocol||data.decision!==decision||data.reason!==reason||
+    !Array.isArray(data.result_sha256s)||JSON.stringify(data.result_sha256s)!==JSON.stringify(results)||
+    results.length>32||!results.every(sha)||results.some((v,i)=>i>0&&v<=results[i-1])||
+    !((decision==="completed"&&reason==="review_finished"&&results.length>0)||
+      (decision==="cancelled"&&results.length===0&&["intervention_cancelled","data_unavailable","protocol_error"].includes(reason)))||
+    !sha(data.decision_sha256)||(expected!==undefined&&data.decision_sha256!==expected)||
+    data.artifact_name!==`decision-${protocol}.json`||data.recorded!==recorded||
+    typeof data.created!=="boolean"||(!recorded&&data.created)||
+    data.automatic_actions_authorized!==false||data.trusted_timestamp!==false||
+    meta.request_count!==0||meta.complete!==false)return null;
+  return {digest:data.decision_sha256,recorded,created:data.created};
+}
