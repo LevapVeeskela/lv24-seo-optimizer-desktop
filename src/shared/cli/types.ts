@@ -89,6 +89,7 @@ export interface CliArgs {
   previousCollection?: string;
   currentCollection?: string;
   anomalyTrend?: boolean;
+  anomalyAdaptive?: boolean;
   previousRun?: number;
   currentRun?: number;
   graphDepth?: number;

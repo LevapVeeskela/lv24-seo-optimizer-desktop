@@ -82,6 +82,11 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.weekly_anomaly.v1"])).toContain("The selected engine does not declare this interface");
   });
 
+  it("disables adaptive mode until both explicit capabilities are present", () => {
+    expect(renderPage(false, ["report.weekly_anomaly.v1"])).toContain('<option value="adaptive" disabled="">');
+    expect(renderPage(false, ["report.weekly_anomaly.v1","report.adaptive_anomaly.v1"])).toContain('<option value="adaptive">');
+  });
+
   it("gates the evidence graph on the declared interface", () => {
     expect(renderPage()).toContain("The selected engine does not declare the evidence graph interface");
     const enabled = renderPage(false, ["report.evidence_graph.v1"]);
