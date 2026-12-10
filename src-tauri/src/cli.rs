@@ -69,6 +69,7 @@ pub enum CliCommandId {
     ContentDecay,
     RobustAnomalies,
     EvidenceGraph,
+    ActionCatalogue,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -188,6 +189,7 @@ impl CliCommandId {
             "content_decay" => Ok(Self::ContentDecay),
             "robust_anomalies" => Ok(Self::RobustAnomalies),
             "evidence_graph" => Ok(Self::EvidenceGraph),
+            "action_catalogue" => Ok(Self::ActionCatalogue),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -271,6 +273,7 @@ impl CliCommandId {
             Self::ContentDecay => "content_decay",
             Self::RobustAnomalies => "robust_anomalies",
             Self::EvidenceGraph => "evidence_graph",
+            Self::ActionCatalogue => "action_catalogue",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -361,6 +364,7 @@ impl CliCommandId {
                 | Self::ContentDecay
                 | Self::RobustAnomalies
                 | Self::EvidenceGraph
+                | Self::ActionCatalogue
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -435,6 +439,7 @@ impl CliCommandId {
             | Self::ContentDecay
                 | Self::RobustAnomalies
                 | Self::EvidenceGraph
+                | Self::ActionCatalogue
             | Self::BackupCreate
             | Self::SitemapSubmit
             | Self::IndexNowSubmit
@@ -845,6 +850,24 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             argv.push("--json".into());
             argv
         }
+        CliCommandId::ActionCatalogue => vec![
+            "report".into(),
+            "action-plan".into(),
+            "--previous-run".into(),
+            graph_run_id(args.previous_run)?.to_string(),
+            "--current-run".into(),
+            graph_run_id(args.current_run)?.to_string(),
+            "--url".into(),
+            graph_url(args.url.as_deref())?.into(),
+            "--depth".into(),
+            args.graph_depth.unwrap_or(1).to_string(),
+            "--page-limit".into(),
+            "30".into(),
+            "--max-actions".into(),
+            "10".into(),
+            "--strict".into(),
+            "--json".into(),
+        ],
         CliCommandId::EvidenceGraph => vec![
             "report".into(),
             "evidence-graph".into(),
@@ -1873,8 +1896,12 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     {
         return reject("anomalyTrend");
     }
-    if command != CliCommandId::EvidenceGraph
-        && (args.previous_run.is_some() || args.current_run.is_some() || args.graph_depth.is_some())
+    if !matches!(
+        command,
+        CliCommandId::EvidenceGraph | CliCommandId::ActionCatalogue
+    ) && (args.previous_run.is_some()
+        || args.current_run.is_some()
+        || args.graph_depth.is_some())
     {
         return reject("graph arguments");
     }
@@ -1906,7 +1933,7 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
-        CliCommandId::EvidenceGraph => {
+        CliCommandId::EvidenceGraph | CliCommandId::ActionCatalogue => {
             reject_unexpected_args(
                 command,
                 args,
@@ -4677,6 +4704,49 @@ pub async fn probe_version(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn action_catalogue_fixed_read_only_argv() {
+        let c = CliCommandId::parse("action_catalogue").unwrap();
+        assert!(c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let mut args = CliArgs {
+            previous_run: Some(1),
+            current_run: Some(2),
+            graph_depth: Some(1),
+            url: Some("https://example.com/a".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(c, &args).unwrap(),
+            vec![
+                "report",
+                "action-plan",
+                "--previous-run",
+                "1",
+                "--current-run",
+                "2",
+                "--url",
+                "https://example.com/a",
+                "--depth",
+                "1",
+                "--page-limit",
+                "30",
+                "--max-actions",
+                "10",
+                "--strict",
+                "--json"
+            ]
+        );
+        args.allow_write = Some(true);
+        assert!(build_argv(c, &args).is_err());
+        args.allow_write = None;
+        args.anomaly_trend = Some(true);
+        assert!(build_argv(c, &args).is_err());
+        args.anomaly_trend = None;
+        args.current_run = Some(1);
+        assert!(build_argv(c, &args).is_err());
+    }
 
     #[test]
     fn evidence_graph_fixed_read_only_argv() {

@@ -12,6 +12,7 @@ export const CLI_COMMAND_IDS = [
   "content_decay",
   "robust_anomalies",
   "evidence_graph",
+  "action_catalogue",
   "crawl",
   "geo_content",
   "geo_policy",

@@ -11,6 +11,8 @@ const FEATURES = [
   "report.adaptive_anomaly.v1",
   "report.ctr_pooled_history.v1",
   "report.evidence_graph.v1",
+  "report.action_plan.v1",
+  "report.experiment_status.v1",
   "report.render_parity.v1",
   "report.knowledge_index.v1",
   "report.knowledge_search.v1",
