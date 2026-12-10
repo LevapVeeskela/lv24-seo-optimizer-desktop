@@ -1424,13 +1424,40 @@ pub async fn cli_run(
                             .any(|id| id == "report.multi_graph_ann_artifact.v1"))
                     && (command != CliCommandId::AgentConsilium
                         || (ids.iter().any(|id| id == "report.agent_typed_context.v1")
-                            && ids.iter().any(|id| id == "report.agent_consensus.v1")))
+                            && ids.iter().any(|id| id == "report.agent_consensus.v1")
+                            && ((args.planner_provider.as_deref().unwrap_or("local") == "local"
+                                && args.reviewer_provider.as_deref().unwrap_or("local")
+                                    == "local")
+                                || ids.iter().any(|id| id == "report.agent_cloud_adapters.v1"))))
             })
         {
             return Err(AppError::new(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
             ));
+        }
+    }
+    if command == CliCommandId::AgentConsilium {
+        cli::build_argv(command, &args)?;
+        let planner = cli::review_provider(args.planner_provider.as_deref())?;
+        let reviewer = cli::review_provider(args.reviewer_provider.as_deref())?;
+        if planner != "local" || reviewer != "local" {
+            if run_id.is_some() {
+                return Err(AppError::new(
+                    "INVALID_ARGUMENT",
+                    "Cloud consilium is not cancellable",
+                ));
+            }
+            let approved = app.dialog().message(format!(
+                "Send bounded typed SEO evidence to the explicitly selected cloud providers? Up to two model calls may incur costs; token reporting is not a hard spending cap. No site URLs or raw site text are sent by the engine. No tools, writes, retries or execution.\n\nPlanner: {} / {}\nReviewer: {} / {}\nGraph SHA-256: {}\nCatalogue SHA-256: {}",
+                planner,args.planner_model.as_deref().unwrap_or(""),
+                reviewer,args.reviewer_model.as_deref().unwrap_or(""),
+                args.expected_graph_sha256.as_deref().unwrap_or(""),
+                args.expected_catalogue_sha256.as_deref().unwrap_or("")
+            )).title("Cloud model review — explicit consent").buttons(MessageDialogButtons::OkCancel).blocking_show();
+            if !approved {
+                return Err(AppError::new("CANCELLED", "Cloud review cancelled"));
+            }
         }
     }
     if command == CliCommandId::ExperimentEvaluationArchive {

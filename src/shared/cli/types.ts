@@ -106,6 +106,8 @@ export interface CliArgs {
   graphDepth?: number;
   plannerModel?: string;
   reviewerModel?: string;
+  plannerProvider?: "local" | "openai" | "groq" | "mistral";
+  reviewerProvider?: "local" | "openai" | "groq" | "mistral";
   plannerPort?: number;
   reviewerPort?: number;
   expectedGraphSha256?: string;

@@ -10,7 +10,7 @@ import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
 import { type parseActionCatalogue } from "../model/actionCatalogue";
 import { type GraphRequest } from "../model/evidenceGraph";
-import { parseConsilium,validLocalAgents } from "../model/consilium";
+import { parseConsilium,validReviewAgents,PROVIDERS,type ReviewProvider } from "../model/consilium";
 
 type Catalogue=NonNullable<Awaited<ReturnType<typeof parseActionCatalogue>>>;
 export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogue,request,workspace,locked,onSelect,onBusy}:{
@@ -20,16 +20,23 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
   const {t}=useI18n();
   const {engine}=useRootStore();
   const [plannerModel,setPlanner]=useState("");
+  const [plannerProvider,setPlannerProvider]=useState<ReviewProvider>("local");
+  const [reviewerProvider,setReviewerProvider]=useState<ReviewProvider>("local");
   const [reviewerModel,setReviewer]=useState("");
   const [plannerPort,setPlannerPort]=useState("1234");
   const [reviewerPort,setReviewerPort]=useState("1234");
   const [busy,setBusy]=useState(false);
   const [result,setResult]=useState<{value:Envelope<unknown>;parsed:Awaited<ReturnType<typeof parseConsilium>>}|null>(null);
   const supported=!engine.loading&&!engine.offline&&["report.agent_consensus.v1","report.agent_typed_context.v1","report.agent_snapshot_bound.v1"].every(f=>engineFeatureState(engine.status,f)==="supported");
-  const models={plannerModel,reviewerModel,plannerPort:Number(plannerPort),reviewerPort:Number(reviewerPort)};
-  const valid=validLocalAgents(models)&&/^[1-9][0-9]{0,4}$/.test(plannerPort)&&/^[1-9][0-9]{0,4}$/.test(reviewerPort);
+  const cloudSupported=supported&&engineFeatureState(engine.status,"report.agent_cloud_adapters.v1")==="supported";
+  const cloud=plannerProvider!=="local"||reviewerProvider!=="local";
+  const models={plannerModel,reviewerModel,plannerProvider,reviewerProvider,
+    plannerPort:plannerProvider==="local"?Number(plannerPort):1234,reviewerPort:reviewerProvider==="local"?Number(reviewerPort):1234};
+  const valid=validReviewAgents(models)&&(!cloud||cloudSupported)&&
+    (plannerProvider!=="local"||/^[1-9][0-9]{0,4}$/.test(plannerPort))&&
+    (reviewerProvider!=="local"||/^[1-9][0-9]{0,4}$/.test(reviewerPort));
   const enabled=supported&&!locked&&!busy&&valid&&catalogue.candidates.length>0&&catalogue.omitted===0&&engine.status?.configPath===workspace;
-  const visible=supported&&engine.status?.configPath===workspace?result:null;
+  const visible=supported&&(!cloud||cloudSupported)&&engine.status?.configPath===workspace?result:null;
   async function run(){
     if(!enabled)return;
     setBusy(true);onBusy(true);setResult(null);
@@ -44,23 +51,34 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
     <h4>{t("diagnostics.consilium.title")}</h4>
     <p className="muted small">{t("diagnostics.consilium.hint")}</p>
     {!supported&&<Notice variant="info">{t("diagnostics.consilium.unavailable")}</Notice>}
+    {cloudSupported&&<Field id="consilium-planner-provider" label={t("diagnostics.consilium.plannerProvider")}>
+      <select id="consilium-planner-provider" value={plannerProvider} disabled={locked||busy} onChange={e=>{
+        const v=e.target.value as ReviewProvider;if(PROVIDERS.includes(v)){setPlannerProvider(v);setResult(null);}
+      }}>{PROVIDERS.map(p=><option key={p} value={p}>{p}</option>)}</select>
+    </Field>}
     <Field id="consilium-planner" label={t("diagnostics.consilium.planner")} required>
       <Input id="consilium-planner" maxLength={128} value={plannerModel} disabled={!supported||locked||busy}
         onChange={e=>{setPlanner(e.target.value);setResult(null);}}/>
     </Field>
-    <Field id="consilium-planner-port" label={t("diagnostics.consilium.port")}>
+    {plannerProvider==="local"&&<Field id="consilium-planner-port" label={t("diagnostics.consilium.port")}>
       <Input id="consilium-planner-port" inputMode="numeric" maxLength={5} value={plannerPort} disabled={!supported||locked||busy}
         onChange={e=>{setPlannerPort(e.target.value);setResult(null);}}/>
-    </Field>
+    </Field>}
+    {cloudSupported&&<Field id="consilium-reviewer-provider" label={t("diagnostics.consilium.reviewerProvider")}>
+      <select id="consilium-reviewer-provider" value={reviewerProvider} disabled={locked||busy} onChange={e=>{
+        const v=e.target.value as ReviewProvider;if(PROVIDERS.includes(v)){setReviewerProvider(v);setResult(null);}
+      }}>{PROVIDERS.map(p=><option key={p} value={p}>{p}</option>)}</select>
+    </Field>}
     <Field id="consilium-reviewer" label={t("diagnostics.consilium.reviewer")} required>
       <Input id="consilium-reviewer" maxLength={128} value={reviewerModel} disabled={!supported||locked||busy}
         onChange={e=>{setReviewer(e.target.value);setResult(null);}}/>
     </Field>
-    <Field id="consilium-reviewer-port" label={t("diagnostics.consilium.port")}>
+    {reviewerProvider==="local"&&<Field id="consilium-reviewer-port" label={t("diagnostics.consilium.port")}>
       <Input id="consilium-reviewer-port" inputMode="numeric" maxLength={5} value={reviewerPort} disabled={!supported||locked||busy}
         onChange={e=>{setReviewerPort(e.target.value);setResult(null);}}/>
-    </Field>
-    <Button type="button" variant="secondary" disabled={!enabled} loading={busy} onClick={()=>void run()}>{t("diagnostics.consilium.run")}</Button>
+    </Field>}
+    {cloud&&<Notice variant="info">{t("diagnostics.consilium.cloudHint")}</Notice>}
+    <Button type="button" variant="secondary" disabled={!enabled} loading={busy} onClick={()=>void run()}>{t(cloud?"diagnostics.consilium.cloudRun":"diagnostics.consilium.run")}</Button>
     {visible&&!visible.value.ok&&<Notice variant="error">{visible.value.error.code}: {visible.value.error.message}</Notice>}
     {visible?.value.ok&&!visible.parsed&&<Notice variant="error">{t("diagnostics.plan.mismatch")}</Notice>}
     {visible?.value.ok&&visible.parsed&&<>
@@ -68,7 +86,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
       {visible.value.meta.truncated!==false&&<Notice variant="info">{t("diagnostics.aeo.partial")}</Notice>}
       <p>{t("diagnostics.consilium.status")}: {visible.parsed.status}</p>
       <p>{t("diagnostics.consilium.tokens")}: {visible.parsed.total.total_tokens}</p>
-      {visible.parsed.agents.map(a=><p key={a.role}>{a.role}: {a.model} · {a.usage.total_tokens}</p>)}
+      {visible.parsed.agents.map(a=><p key={a.role}>{a.role}: {a.provider} / {a.model} · {a.usage.total_tokens}</p>)}
       <div className="table-wrap"><table className="table"><thead><tr>
         <th>{t("diagnostics.plan.title")}</th><th>{t("diagnostics.consilium.planner")}</th>
         <th>{t("diagnostics.consilium.reviewer")}</th><th>{t("diagnostics.consilium.status")}</th>

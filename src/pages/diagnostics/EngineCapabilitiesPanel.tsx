@@ -30,6 +30,7 @@ const FEATURES = [
   "report.agent_consensus.v1",
   "report.agent_snapshot_bound.v1",
   "report.agent_mistral.v1",
+  "report.agent_cloud_adapters.v1",
   "report.agent_typed_context.v1",
 ] as const;
 
