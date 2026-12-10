@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "data": {
+    "profile": "local_experiment_lifecycle_v1",
+    "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+    "dataset_id": "e5c93657bdf0985f71c962a971d14f223d9d6da387c165dabaf35b784f0673cb",
+    "declared_pairs": 20,
+    "pre1_start": "2026-10-01",
+    "window_days": 7,
+    "state": "multiple_results",
+    "terminal": {
+      "profile": "local_experiment_terminal_v1",
+      "protocol_sha256": "49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504",
+      "decision": "completed",
+      "reason": "review_finished",
+      "result_sha256s": [
+        "97cc37cd3f536c9618826bb749db05cc6221cf0df0326419fb8fd3a7685c53f1",
+        "e1767308d8dfe6c4c57524400aea416b0f75529799483b6602541173cd0bdd41"
+      ],
+      "automatic_actions_authorized": false,
+      "trusted_timestamp": false,
+      "decision_sha256": "58ffd8c6feeef269e79c12bba666ba7fa8911ed33e616fed4cc8d7f39314aa11"
+    },
+    "result_count": 2,
+    "results": [
+      {
+        "artifact_name": "result-49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504-97cc37cd3f536c9618826bb749db05cc6221cf0df0326419fb8fd3a7685c53f1.json",
+        "result_sha256": "97cc37cd3f536c9618826bb749db05cc6221cf0df0326419fb8fd3a7685c53f1",
+        "collection_ids": [
+          "54ed816f7fd1613b0a6839f33290e7ed9f1cef10b5c33552be06eedfed29246a",
+          "1bfaa7e426b24cb1a2fbb2cdab7e7891ffcb5df99feb4d48cad08b3af80ad5a2",
+          "d160fe4ef658b1af00a2181eaa3fa4360c7186afd428d7218014b9b465a54755"
+        ],
+        "confounders": {
+          "algorithm_change": "clear",
+          "cohort_interference": "clear",
+          "concurrent_release": "clear",
+          "tracking_change": "clear"
+        },
+        "verdict": "observed_gain_above_mde",
+        "counts": {
+          "declared_pairs": 20,
+          "observed_pairs": 20,
+          "missing_pairs": 0,
+          "low_baseline_pairs": 0
+        },
+        "limitations_reasons": [],
+        "truncated": false
+      },
+      {
+        "artifact_name": "result-49050616cacccf112ffd719f889561b44d90fb5fd95774f1ee9104540438c504-e1767308d8dfe6c4c57524400aea416b0f75529799483b6602541173cd0bdd41.json",
+        "result_sha256": "e1767308d8dfe6c4c57524400aea416b0f75529799483b6602541173cd0bdd41",
+        "collection_ids": [
+          "54ed816f7fd1613b0a6839f33290e7ed9f1cef10b5c33552be06eedfed29246a",
+          "1bfaa7e426b24cb1a2fbb2cdab7e7891ffcb5df99feb4d48cad08b3af80ad5a2",
+          "d160fe4ef658b1af00a2181eaa3fa4360c7186afd428d7218014b9b465a54755"
+        ],
+        "confounders": {
+          "algorithm_change": "clear",
+          "cohort_interference": "clear",
+          "concurrent_release": "clear",
+          "tracking_change": "unknown"
+        },
+        "verdict": "inconclusive",
+        "counts": {
+          "declared_pairs": 20,
+          "observed_pairs": 20,
+          "missing_pairs": 0,
+          "low_baseline_pairs": 0
+        },
+        "limitations_reasons": [
+          "confounders_not_cleared"
+        ],
+        "truncated": true
+      }
+    ],
+    "selected_result_sha256": null,
+    "trusted_preregistration_timestamp": false,
+    "automatic_actions_authorized": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 2,
+    "truncated": true,
+    "request_count": 0,
+    "complete": false,
+    "limitations": [
+      "Local hash and structural binding checks only; result statistics are not recomputed.",
+      "No trusted timestamp, causal claim, completeness proof or result selection.",
+      "Inspect an existing trusted quiescent archive; no writes or network calls.",
+      "Registered-only, multiple or inconclusive results are strict-incomplete."
+    ],
+    "strict": true
+  },
+  "warnings": []
+}

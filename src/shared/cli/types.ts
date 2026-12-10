@@ -13,6 +13,7 @@ export const CLI_COMMAND_IDS = [
   "robust_anomalies",
   "evidence_graph",
   "action_catalogue",
+  "experiment_status",
   "crawl",
   "geo_content",
   "geo_policy",
@@ -92,6 +93,8 @@ export interface CliArgs {
   previousRun?: number;
   currentRun?: number;
   graphDepth?: number;
+  experimentArchive?: string;
+  protocolSha256?: string;
   start?: string;
   maxUrls?: number;
   /** Crawl only: opt in to bounded recovered markup observations. */
