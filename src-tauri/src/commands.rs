@@ -1318,18 +1318,22 @@ pub async fn cli_run(
     };
     let location = paths::locate_engine(&app)?;
     let write_secret = state.inner().write_secret();
-    if command == CliCommandId::RobustAnomalies {
-        // Recheck the actual selected engine, not a stale webview declaration.
+    let feature = match command {
+        CliCommandId::RobustAnomalies => Some("report.weekly_anomaly.v1"),
+        CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
+        _ => None,
+    };
+    if let Some(feature) = feature {
         let probe = cli::probe_version(&location, write_secret).await?;
         if !version_at_least(&probe.version, MIN_ENGINE_VERSION)
             || !probe
                 .features
                 .as_ref()
-                .is_some_and(|ids| ids.iter().any(|id| id == "report.weekly_anomaly.v1"))
+                .is_some_and(|ids| ids.iter().any(|id| id == feature))
         {
             return Err(AppError::new(
                 "ENGINE_CAPABILITY",
-                "engine does not declare weekly anomaly analysis",
+                format!("engine does not declare {feature}"),
             ));
         }
     }
