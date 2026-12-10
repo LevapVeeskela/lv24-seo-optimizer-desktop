@@ -67,6 +67,7 @@ pub enum CliCommandId {
     ReportWeekly,
     ReportDiff,
     ContentDecay,
+    RobustAnomalies,
     Crawl,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
@@ -184,6 +185,7 @@ impl CliCommandId {
             "report_weekly" => Ok(Self::ReportWeekly),
             "report_diff" => Ok(Self::ReportDiff),
             "content_decay" => Ok(Self::ContentDecay),
+            "robust_anomalies" => Ok(Self::RobustAnomalies),
             "crawl" => Ok(Self::Crawl),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
@@ -265,6 +267,7 @@ impl CliCommandId {
             Self::ReportWeekly => "report_weekly",
             Self::ReportDiff => "report_diff",
             Self::ContentDecay => "content_decay",
+            Self::RobustAnomalies => "robust_anomalies",
             Self::Crawl => "crawl",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
@@ -353,6 +356,7 @@ impl CliCommandId {
                 | Self::ReportWeekly
                 | Self::ReportDiff
                 | Self::ContentDecay
+                | Self::RobustAnomalies
                 | Self::Crawl
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
@@ -425,6 +429,7 @@ impl CliCommandId {
             | Self::ReportWeekly
             | Self::ReportDiff
             | Self::ContentDecay
+                | Self::RobustAnomalies
             | Self::BackupCreate
             | Self::SitemapSubmit
             | Self::IndexNowSubmit
@@ -505,6 +510,7 @@ pub struct CliArgs {
     pub head: Option<String>,
     pub previous_collection: Option<String>,
     pub current_collection: Option<String>,
+    pub anomaly_trend: Option<bool>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     pub observations: Option<bool>,
@@ -828,6 +834,23 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                 );
             }
             argv.push("--json".into());
+            argv
+        }
+        CliCommandId::RobustAnomalies => {
+            let mut argv = vec![
+                "report".into(),
+                "robust-anomalies".into(),
+                "--previous".into(),
+                collection_id(args.previous_collection.as_deref())?.into(),
+                "--current".into(),
+                collection_id(args.current_collection.as_deref())?.into(),
+                "--weekly".into(),
+                "--strict".into(),
+                "--json".into(),
+            ];
+            if args.anomaly_trend == Some(true) {
+                argv.push("--trend".into());
+            }
             argv
         }
         CliCommandId::ContentDecay => vec![
@@ -1658,6 +1681,7 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("head", args.head.is_some());
     add("previousCollection", args.previous_collection.is_some());
     add("currentCollection", args.current_collection.is_some());
+    add("anomalyTrend", args.anomaly_trend.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("observations", args.observations.is_some());
@@ -1805,10 +1829,15 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     if command != CliCommandId::Crawl && args.observations.is_some() {
         return reject("observations");
     }
-    if command != CliCommandId::ContentDecay
-        && (args.previous_collection.is_some() || args.current_collection.is_some())
+    if !matches!(
+        command,
+        CliCommandId::ContentDecay | CliCommandId::RobustAnomalies
+    ) && (args.previous_collection.is_some() || args.current_collection.is_some())
     {
         return reject("collection IDs");
+    }
+    if command != CliCommandId::RobustAnomalies && args.anomaly_trend.is_some() {
+        return reject("anomalyTrend");
     }
     // The per-URL list and the sitemap-source switch belong to `bing_submit`.
     // A single top-level guard keeps every other arm from silently ignoring
@@ -1838,6 +1867,18 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::RobustAnomalies => {
+            reject_unexpected_args(
+                command,
+                args,
+                &["previousCollection", "currentCollection", "anomalyTrend"],
+            )?;
+            if collection_id(args.previous_collection.as_deref())?
+                == collection_id(args.current_collection.as_deref())?
+            {
+                return reject("identical collection IDs");
+            }
+        }
         CliCommandId::ContentDecay => {
             reject_unexpected_args(command, args, &["previousCollection", "currentCollection"])?;
             if collection_id(args.previous_collection.as_deref())?
@@ -4563,6 +4604,43 @@ pub async fn probe_version(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn robust_anomalies_fixed_read_only_argv() {
+        let c = CliCommandId::parse("robust_anomalies").unwrap();
+        assert!(c.requires_config());
+        assert_eq!(c.write_kind(), WriteKind::None);
+        let mut args = CliArgs {
+            previous_collection: Some("a".repeat(64)),
+            current_collection: Some("b".repeat(64)),
+            anomaly_trend: Some(true),
+            ..Default::default()
+        };
+        let argv = build_argv(c, &args).unwrap();
+        assert_eq!(
+            argv,
+            vec![
+                "report",
+                "robust-anomalies",
+                "--previous",
+                &"a".repeat(64),
+                "--current",
+                &"b".repeat(64),
+                "--weekly",
+                "--strict",
+                "--json",
+                "--trend"
+            ]
+        );
+        assert!(build_argv(CliCommandId::ContentDecay, &args).is_err());
+        args.allow_write = Some(true);
+        assert!(build_argv(c, &args).is_err());
+        args.allow_write = None;
+        args.current_collection = args.previous_collection.clone();
+        assert!(build_argv(c, &args).is_err());
+        args.current_collection = Some("--allow-write".into());
+        assert!(build_argv(c, &args).is_err());
+    }
 
     #[test]
     fn version_feature_manifest_is_bounded_and_fail_closed() {

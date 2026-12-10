@@ -72,6 +72,16 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.knowledge_index.v1"])).not.toContain(">Declared<");
   });
 
+  it("gates anomaly controls on the explicit weekly feature", () => {
+    const legacy = renderPage();
+    expect(legacy).toContain("The selected engine does not declare this interface");
+    const enabled = renderPage(false, ["report.weekly_anomaly.v1"]);
+    expect(enabled).not.toContain("The selected engine does not declare this interface");
+    expect(enabled).toContain("Training collection SHA-256");
+    expect(enabled).toContain("Analyze anomalies");
+    expect(renderPage(true, ["report.weekly_anomaly.v1"])).toContain("The selected engine does not declare this interface");
+  });
+
   it("has no write action on the diagnostics page", () => {
     const html = renderPage();
     expect(html).not.toContain("allowWrite");
