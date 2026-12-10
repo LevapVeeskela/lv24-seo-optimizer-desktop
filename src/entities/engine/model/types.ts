@@ -17,6 +17,8 @@ export interface EngineInfo {
   source?: string;
   minimumVersion?: string;
   compatible?: boolean;
+  /** Null/absent means the engine did not provide a valid capability manifest. */
+  features?: readonly string[] | null;
   error?: { code?: string; message?: string } | null;
 }
 
@@ -79,4 +81,20 @@ export function engineReady(status: ShellStatus | null): boolean {
  */
 export function configMissing(status: ShellStatus | null): boolean {
   return Boolean(status?.configPath) && status?.configExists === false;
+}
+
+export type FeatureState = "supported" | "unsupported" | "unknown";
+
+/** Exact declared feature identity, not a version heuristic or execution permission. */
+export function engineFeatureState(status: ShellStatus | null, feature: string): FeatureState {
+  const engine = status?.engine;
+  if (engine?.found !== true || engine.compatible !== true || !Array.isArray(engine.features)) {
+    return "unknown";
+  }
+  const ids = engine.features;
+  const valid = ids.length <= 128 && new Set(ids).size === ids.length &&
+    ids.every((id) => typeof id === "string" && id.length <= 96 &&
+      /^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/.test(id));
+  if (!valid) return "unknown";
+  return ids.includes(feature) ? "supported" : "unsupported";
 }

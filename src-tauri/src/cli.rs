@@ -4483,9 +4483,47 @@ fn preview(value: &str) -> String {
     preview
 }
 
+/// Capability declarations are informational, never write authorization.
+#[derive(Clone, Debug)]
+pub struct EngineProbe {
+    pub version: String,
+    pub features: Option<Vec<String>>,
+}
+
+fn parse_engine_features(envelope: &Value) -> Option<Vec<String>> {
+    let caps = envelope.pointer("/data/capabilities")?.as_object()?;
+    if caps.len() != 2 || caps.get("schema_version")?.as_u64()? != 1 {
+        return None;
+    }
+    let entries = caps.get("features")?.as_array()?;
+    if entries.len() > 128 {
+        return None;
+    }
+    let mut features = BTreeSet::new();
+    for entry in entries {
+        let id = entry.as_str()?;
+        if id.len() > 96
+            || !id.contains('.')
+            || id.split('.').any(|part| {
+                part.is_empty()
+                    || !part
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+            })
+            || !features.insert(id.to_owned())
+        {
+            return None;
+        }
+    }
+    Some(features.into_iter().collect())
+}
+
 /// `lv24-seo version --json` handshake. It never blocks startup when the engine
 /// is missing; callers treat the error as status data.
-pub async fn probe_version(location: &EngineLocation, write_secret: &str) -> AppResult<String> {
+pub async fn probe_version(
+    location: &EngineLocation,
+    write_secret: &str,
+) -> AppResult<EngineProbe> {
     let result = run(
         location,
         None,
@@ -4506,7 +4544,10 @@ pub async fn probe_version(location: &EngineLocation, write_secret: &str) -> App
         .map(str::trim)
         .filter(|value| !value.is_empty());
     match (ok, version) {
-        (true, Some(version)) => Ok(version.to_string()),
+        (true, Some(version)) if result.exit_code == Some(0) => Ok(EngineProbe {
+            version: version.to_string(),
+            features: parse_engine_features(&result.envelope),
+        }),
         _ => Err(AppError::new(
             "ENGINE_VERSION",
             "lv24-seo version --json returned no version",
@@ -4522,6 +4563,45 @@ pub async fn probe_version(location: &EngineLocation, write_secret: &str) -> App
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn version_feature_manifest_is_bounded_and_fail_closed() {
+        let valid = serde_json::json!({"data": {"capabilities": {
+            "schema_version": 1, "features": ["report.knowledge_index.v1", "crawl.adaptive_batches.v1"]
+        }}});
+        assert_eq!(
+            parse_engine_features(&valid),
+            Some(vec![
+                "crawl.adaptive_batches.v1".into(),
+                "report.knowledge_index.v1".into()
+            ])
+        );
+        assert_eq!(
+            parse_engine_features(&serde_json::json!({"data": {"version":"0.17.0"}})),
+            None
+        );
+        for caps in [
+            serde_json::json!({"schema_version": 2, "features": []}),
+            serde_json::json!({"schema_version": 1, "features": ["x.y", "x.y"]}),
+            serde_json::json!({"schema_version": 1, "features": ["x.y", 1]}),
+            serde_json::json!({"schema_version": 1, "features": ["x..y"]}),
+            serde_json::json!({"schema_version": 1, "features": ["x. --allow-write"]}),
+            serde_json::json!({"schema_version": 1, "features": ["x.y"], "extra": true}),
+            serde_json::json!({"schema_version": 1, "features": [format!("x.{}", "a".repeat(96))]}),
+            serde_json::json!({"schema_version": 1, "features": (0..129).map(|i|format!("x.{i}")).collect::<Vec<_>>()}),
+        ] {
+            assert_eq!(
+                parse_engine_features(&serde_json::json!({"data":{"capabilities":caps}})),
+                None
+            );
+        }
+        assert_eq!(
+            parse_engine_features(&serde_json::json!({"data":{"capabilities":{
+                "schema_version":1,"features":[]
+            }}})),
+            Some(vec![])
+        );
+    }
 
     #[test]
     fn content_decay_requires_distinct_hashes_and_config() {

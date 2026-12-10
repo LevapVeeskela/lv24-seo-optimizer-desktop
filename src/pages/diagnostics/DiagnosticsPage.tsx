@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/Button";
 import { Card } from "@/shared/ui/Card";
 import { Notice } from "@/shared/ui/Notice";
 import { Tabs } from "@/shared/ui/Tabs";
+import { EngineCapabilitiesPanel } from "./EngineCapabilitiesPanel";
 
 /**
  * Read-only platform diagnostics: GSC, Yandex Webmaster, Bing, Metrika and
@@ -104,6 +105,7 @@ export function DiagnosticsPage() {
             { id: "topics", label: t("diagnostics.topics.tab"), content: <TopicPanel /> },
             { id: "regression", label: t("diagnostics.regression.tab"), content: <RegressionPanel /> },
             { id: "aeo", label: t("diagnostics.tab.aeo"), content: <AeoPanel /> },
+            { id: "capabilities", label: t("diagnostics.capabilities.tab"), content: <EngineCapabilitiesPanel /> },
           ]}
         />
       </Card>
