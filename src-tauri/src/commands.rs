@@ -1373,6 +1373,11 @@ pub async fn cli_run(
     let location = paths::locate_engine(&app)?;
     let write_secret = state.inner().write_secret();
     let feature = match command {
+        CliCommandId::JobList
+        | CliCommandId::JobStatus
+        | CliCommandId::JobStart
+        | CliCommandId::JobRun
+        | CliCommandId::JobCancel => Some("job.foreground_crawl.v1"),
         CliCommandId::RobustAnomalies => Some("report.weekly_anomaly.v1"),
         CliCommandId::EvidenceGraph => Some("report.evidence_graph.v1"),
         CliCommandId::ActionCatalogue => Some("report.action_plan.v1"),
@@ -1437,6 +1442,42 @@ pub async fn cli_run(
                 "ENGINE_CAPABILITY",
                 format!("engine does not declare {feature}"),
             ));
+        }
+    }
+    if matches!(
+        command,
+        CliCommandId::JobStart | CliCommandId::JobRun | CliCommandId::JobCancel
+    ) {
+        cli::build_argv(command, &args)?;
+        if run_id.is_some() {
+            return Err(AppError::new(
+                "INVALID_ARGUMENT",
+                "Use job_cancel for cooperative stop",
+            ));
+        }
+        let detail = match command {
+            CliCommandId::JobStart => "Queue a local job only (no network acquisition).",
+            CliCommandId::JobRun => "Run an exact queued crawl with network access. A timeout is not proof of cancellation.",
+            _ => "Request cooperative cancellation. Running work may still be finishing.",
+        };
+        let approved = app
+            .dialog()
+            .message(format!(
+                "{}\n\nProject: {}\nJob ID: {}\nStart URL: {}\nMaximum pages: {}",
+                detail,
+                config_path
+                    .as_deref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default(),
+                args.job_id.map(|id| id.to_string()).unwrap_or_default(),
+                args.job_start_url.as_deref().unwrap_or(""),
+                args.job_max_urls.unwrap_or(100)
+            ))
+            .title("Managed crawl job")
+            .buttons(MessageDialogButtons::OkCancel)
+            .blocking_show();
+        if !approved {
+            return Err(AppError::new("CANCELLED", "Managed job action cancelled"));
         }
     }
     if command == CliCommandId::AgentConsilium {

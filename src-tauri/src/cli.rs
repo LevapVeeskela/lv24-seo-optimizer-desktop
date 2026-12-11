@@ -83,6 +83,11 @@ pub enum CliCommandId {
     KnowledgeAnnPreview,
     KnowledgeAnnCreate,
     Crawl,
+    JobList,
+    JobStatus,
+    JobStart,
+    JobRun,
+    JobCancel,
     /// Read-only, robots-respecting AEO markup inspection.
     GeoContent,
     /// Static robots and llms.txt policy observations.
@@ -215,6 +220,11 @@ impl CliCommandId {
             "knowledge_ann_preview" => Ok(Self::KnowledgeAnnPreview),
             "knowledge_ann_create" => Ok(Self::KnowledgeAnnCreate),
             "crawl" => Ok(Self::Crawl),
+            "job_list" => Ok(Self::JobList),
+            "job_status" => Ok(Self::JobStatus),
+            "job_start" => Ok(Self::JobStart),
+            "job_run" => Ok(Self::JobRun),
+            "job_cancel" => Ok(Self::JobCancel),
             "geo_content" => Ok(Self::GeoContent),
             "geo_policy" => Ok(Self::GeoPolicy),
             "geo_topics" => Ok(Self::GeoTopics),
@@ -311,6 +321,11 @@ impl CliCommandId {
             Self::KnowledgeAnnPreview => "knowledge_ann_preview",
             Self::KnowledgeAnnCreate => "knowledge_ann_create",
             Self::Crawl => "crawl",
+            Self::JobList => "job_list",
+            Self::JobStatus => "job_status",
+            Self::JobStart => "job_start",
+            Self::JobRun => "job_run",
+            Self::JobCancel => "job_cancel",
             Self::GeoContent => "geo_content",
             Self::GeoPolicy => "geo_policy",
             Self::GeoTopics => "geo_topics",
@@ -405,6 +420,11 @@ impl CliCommandId {
                 | Self::ExperimentEvaluationPreview
                 | Self::ExperimentEvaluationArchive
                 | Self::Crawl
+                | Self::JobList
+                | Self::JobStatus
+                | Self::JobStart
+                | Self::JobRun
+                | Self::JobCancel
                 | Self::SchedulePrint
                 | Self::ScheduleInstall
                 | Self::TasksList
@@ -458,7 +478,10 @@ impl CliCommandId {
             | Self::ExperimentDecisionRecord
             | Self::ExperimentRegisterRecord
             | Self::ExperimentEvaluationArchive
-            | Self::KnowledgeAnnCreate => WriteKind::LocalState,
+            | Self::KnowledgeAnnCreate
+            | Self::JobStart
+            | Self::JobRun
+            | Self::JobCancel => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
             }
@@ -468,7 +491,8 @@ impl CliCommandId {
 
     pub fn timeout(self) -> Duration {
         match self {
-            Self::Crawl => Duration::from_secs(600),
+            Self::Crawl | Self::JobRun => Duration::from_secs(600),
+            Self::JobList | Self::JobStatus | Self::JobStart | Self::JobCancel => Duration::from_secs(60),
             Self::KnowledgeSearch | Self::KnowledgeAnnPreview | Self::KnowledgeAnnCreate => Duration::from_secs(180),
             Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
@@ -611,6 +635,11 @@ pub struct CliArgs {
     pub embedding_model: Option<String>,
     pub embedding_port: Option<u32>,
 
+    pub job_id: Option<u64>,
+    pub job_before_id: Option<u64>,
+    pub job_limit: Option<u32>,
+    pub job_start_url: Option<String>,
+    pub job_max_urls: Option<u32>,
     pub start: Option<String>,
     pub max_urls: Option<u32>,
     pub observations: Option<bool>,
@@ -1330,6 +1359,38 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             "--strict".into(),
             "--json".into(),
         ],
+        CliCommandId::JobList
+        | CliCommandId::JobStatus
+        | CliCommandId::JobStart
+        | CliCommandId::JobRun
+        | CliCommandId::JobCancel => {
+            let mut argv = vec!["job".into(), command.id().trim_start_matches("job_").into()];
+            if matches!(
+                command,
+                CliCommandId::JobStatus | CliCommandId::JobRun | CliCommandId::JobCancel
+            ) {
+                argv.push(graph_run_id(args.job_id)?.to_string());
+            }
+            if command == CliCommandId::JobList {
+                argv.extend(["--limit".into(), args.job_limit.unwrap_or(50).to_string()]);
+                if let Some(id) = args.job_before_id {
+                    argv.extend(["--before-id".into(), graph_run_id(Some(id))?.to_string()]);
+                }
+            }
+            if matches!(command, CliCommandId::JobStart | CliCommandId::JobRun) {
+                argv.extend([
+                    "--start".into(),
+                    graph_url(args.job_start_url.as_deref())?.into(),
+                    "--max-urls".into(),
+                    args.job_max_urls.unwrap_or(100).to_string(),
+                ]);
+            }
+            if command == CliCommandId::JobRun {
+                argv.push("--allow-network".into());
+            }
+            argv.push("--json".into());
+            argv
+        }
         CliCommandId::Crawl => {
             let mut argv = vec!["crawl".into()];
             if let Some(start) = args.start.as_deref() {
@@ -2132,6 +2193,11 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("knowledgeMode", args.knowledge_mode.is_some());
     add("embeddingModel", args.embedding_model.is_some());
     add("embeddingPort", args.embedding_port.is_some());
+    add("jobId", args.job_id.is_some());
+    add("jobBeforeId", args.job_before_id.is_some());
+    add("jobLimit", args.job_limit.is_some());
+    add("jobStartUrl", args.job_start_url.is_some());
+    add("jobMaxUrls", args.job_max_urls.is_some());
     add("start", args.start.is_some());
     add("maxUrls", args.max_urls.is_some());
     add("observations", args.observations.is_some());
@@ -2439,6 +2505,21 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
 
     if !matches!(
         command,
+        CliCommandId::JobList
+            | CliCommandId::JobStatus
+            | CliCommandId::JobStart
+            | CliCommandId::JobRun
+            | CliCommandId::JobCancel
+    ) && (args.job_id.is_some()
+        || args.job_before_id.is_some()
+        || args.job_limit.is_some()
+        || args.job_start_url.is_some()
+        || args.job_max_urls.is_some())
+    {
+        return reject("managed job arguments");
+    }
+    if !matches!(
+        command,
         CliCommandId::GeoRegression | CliCommandId::GeoSchemaRegression
     ) && (args.baseline_file.is_some() || args.candidate_file.is_some())
     {
@@ -2553,6 +2634,30 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
     }
 
     match command {
+        CliCommandId::JobList => {
+            reject_unexpected_args(command, args, &["jobLimit", "jobBeforeId"])?;
+            validate_range(args.job_limit.unwrap_or(50), 1, 200, "jobLimit")?;
+            if let Some(id) = args.job_before_id {
+                graph_run_id(Some(id))?;
+            }
+        }
+        CliCommandId::JobStatus | CliCommandId::JobCancel => {
+            reject_unexpected_args(command, args, &["jobId"])?;
+            graph_run_id(args.job_id)?;
+        }
+        CliCommandId::JobStart | CliCommandId::JobRun => {
+            let allowed = if command == CliCommandId::JobRun {
+                &["jobId", "jobStartUrl", "jobMaxUrls"][..]
+            } else {
+                &["jobStartUrl", "jobMaxUrls"][..]
+            };
+            reject_unexpected_args(command, args, allowed)?;
+            if command == CliCommandId::JobRun {
+                graph_run_id(args.job_id)?;
+            }
+            graph_url(args.job_start_url.as_deref())?;
+            validate_range(args.job_max_urls.unwrap_or(100), 1, 1000, "jobMaxUrls")?;
+        }
         CliCommandId::KnowledgeSearch => {
             reject_unexpected_args(
                 command,
@@ -9996,6 +10101,100 @@ mod tests {
                     .code(),
                 "INVALID_ARGUMENT"
             );
+        }
+    }
+
+    #[test]
+    fn managed_job_argv_is_exact_and_bounded() {
+        let a = CliArgs {
+            job_id: Some(7),
+            job_start_url: Some("https://example.com/".into()),
+            job_max_urls: Some(20),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(CliCommandId::JobRun, &a).unwrap(),
+            [
+                "job",
+                "run",
+                "7",
+                "--start",
+                "https://example.com/",
+                "--max-urls",
+                "20",
+                "--allow-network",
+                "--json"
+            ]
+        );
+        assert!(!CliCommandId::JobRun.cancellable());
+        for c in [
+            CliCommandId::JobStart,
+            CliCommandId::JobRun,
+            CliCommandId::JobCancel,
+        ] {
+            assert_eq!(c.write_kind(), WriteKind::LocalState);
+            assert!(c.requires_config());
+        }
+        assert!(build_argv(CliCommandId::JobStart, &a).is_err());
+        assert!(build_argv(CliCommandId::Crawl, &a).is_err());
+        assert!(build_argv(
+            CliCommandId::JobRun,
+            &CliArgs {
+                job_max_urls: Some(1001),
+                ..a.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            CliCommandId::JobRun,
+            &CliArgs {
+                job_start_url: Some("https://user@example.com/".into()),
+                ..a.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            CliCommandId::JobRun,
+            &CliArgs {
+                allow_write: Some(true),
+                ..a
+            }
+        )
+        .is_err());
+        let list = CliArgs {
+            job_limit: Some(25),
+            job_before_id: Some(8),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_argv(CliCommandId::JobList, &list).unwrap(),
+            ["job", "list", "--limit", "25", "--before-id", "8", "--json"]
+        );
+        assert!(build_argv(
+            CliCommandId::JobList,
+            &CliArgs {
+                job_limit: Some(201),
+                ..list
+            }
+        )
+        .is_err());
+        for c in [CliCommandId::JobStatus, CliCommandId::JobCancel] {
+            assert!(build_argv(
+                c,
+                &CliArgs {
+                    job_id: Some(0),
+                    ..Default::default()
+                }
+            )
+            .is_err());
+            assert!(build_argv(
+                c,
+                &CliArgs {
+                    job_id: Some(9_007_199_254_740_992),
+                    ..Default::default()
+                }
+            )
+            .is_err());
         }
     }
 

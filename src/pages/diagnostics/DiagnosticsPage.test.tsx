@@ -72,6 +72,13 @@ describe("DiagnosticsPage", () => {
     expect(renderPage(true, ["report.knowledge_index.v1"])).not.toContain(">Declared<");
   });
 
+  it("gates managed jobs on the explicit engine capability",()=>{
+    expect(renderPage()).toContain("The selected engine does not declare managed crawl jobs.");
+    expect(renderPage(false,["job.foreground_crawl.v1"])).toContain("Queue job");
+    expect(renderPage(false,["job.foreground_crawl.v1"])).toContain("Request cancellation");
+    expect(renderPage(true,["job.foreground_crawl.v1"])).not.toContain("Queue job");
+  });
+
   it("gates anomaly controls on the explicit weekly feature", () => {
     const legacy = renderPage();
     expect(legacy).toContain("The selected engine does not declare this interface");

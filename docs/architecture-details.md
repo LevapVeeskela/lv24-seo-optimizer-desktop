@@ -623,3 +623,32 @@ not a native WebView interaction, real-site or causal qualification.
 ### Strict top-tier review
 
 If the engine declares report.agent_top_tier.v1, Desktop requests the strict typed top-tier profile. Native argv gates the option on the exact feature; the webview verifies required and missing IDs against the bound catalogue, including abstentions. Previous engines keep the legacy profile. No selection is rewritten or executed; this is a deterministic policy coverage check, not an SEO quality or model independence claim. Three actual synthetic CLI fixtures with mocked transport cover complete, same-tier missing and abstaining outcomes.
+
+## Managed crawl jobs
+
+Diagnostics > Managed jobs is capability-gated on job.foreground_crawl.v1.
+The Rust bridge independently probes the engine before every job command,
+requires the active selected workspace, and accepts only bounded typed job
+arguments. Queue/run/cancel require a native confirmation; only job_run
+appends the fixed --allow-network flag. Status and paginated list are
+read-only. There is no arbitrary argv, provider write, automatic retry,
+or process-kill cancellation exposed by this panel.
+
+Enter the exact original URL and maximum page count to run a queued job.
+The long foreground CLI invocation is asynchronous to the webview; status
+and cooperative cancel remain available while it runs. Its shell timeout
+is 600 seconds; a timeout or app/process loss does not prove terminal
+completion. Refresh the ledger; an expired lease is not permission to retry.
+The panel displays the actual state, request hash, expired lease and linked
+crawl run ID when returned. No estimated progress or invented success.
+The engine owns persistence and the job identity.
+
+The three managed-job fixtures under features/diagnostics/model are actual
+CLI responses from Backend 675b47d (schema 15), captured in an isolated
+temporary workspace with httpx MockTransport for robots, sitemap and one
+HTML page; the running/expired fixture was deliberately claimed with a
+synthetic clock. No public-site calls or production workspace. These are
+additive capability fixtures, not a change to the generated pinned 0.17.0
+contracts. The bundled engine remains 0.17.0, for which the panel is
+unavailable. Native end-to-end qualification and the coordinated engine
+upgrade remain separate gates.

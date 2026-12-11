@@ -5,6 +5,8 @@ import { useI18n } from "@/shared/i18n";
 import { Badge } from "@/shared/ui/Badge";
 
 const FEATURES = [
+  "job.foreground_crawl.v1",
+  "job.durable_run_link.v1",
   "crawl.parallel_batches.v1",
   "crawl.adaptive_batches.v1",
   "report.weekly_anomaly.v1",

@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "data": {
+    "jobs": [
+      {
+        "id": 4,
+        "kind": "crawl",
+        "request_sha256": "9fda65607fdeb7070e964b9ebd4bde5953252be4e6ec1f7fe7a9f2ea220ab82c",
+        "state": "queued",
+        "created_at": 1797000640,
+        "updated_at": 1797000640,
+        "lease_until": null,
+        "cancel_requested_at": null,
+        "finished_at": null,
+        "result_run_id": null,
+        "lease_expired": false
+      },
+      {
+        "id": 3,
+        "kind": "crawl",
+        "request_sha256": "4530f5edf272fb6386fbf26650680c01cfea09099cd8ae9916ec8bfb5e83fbd6",
+        "state": "running",
+        "created_at": 1797000639,
+        "updated_at": 100,
+        "lease_until": 101,
+        "cancel_requested_at": null,
+        "finished_at": null,
+        "result_run_id": null,
+        "lease_expired": true
+      },
+      {
+        "id": 2,
+        "kind": "crawl",
+        "request_sha256": "cc17421de59da477af69a9b64ce0efd12663fbb826eef3814f74f8cee655b0e0",
+        "state": "cancelled",
+        "created_at": 1797000639,
+        "updated_at": 1797000639,
+        "lease_until": null,
+        "cancel_requested_at": 1797000639,
+        "finished_at": 1797000639,
+        "result_run_id": null,
+        "lease_expired": false
+      }
+    ],
+    "total": 4,
+    "truncated": true,
+    "next_before_id": 2
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 4,
+    "truncated": true,
+    "data_age_days": 0,
+    "limitations": [
+      "Current local snapshot; not a frozen inventory."
+    ]
+  },
+  "warnings": []
+}
