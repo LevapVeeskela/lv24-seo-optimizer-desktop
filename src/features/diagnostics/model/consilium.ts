@@ -23,6 +23,19 @@ function usage(v:unknown,agents:number):Usage|null{
     v.total_tokens!==v.prompt_tokens+v.completion_tokens)return null;
   return {prompt_tokens:v.prompt_tokens,completion_tokens:v.completion_tokens,total_tokens:v.total_tokens};
 }
+/** Validate the failure accounting against the ordered, at-most-two selected adapters. */
+export function parseReviewAttempts(raw:unknown,models:LocalAgents){
+  if(!validReviewAgents(models)||!record(raw)||Object.keys(raw).length!==6)return null;
+  const started=raw.model_http_attempts_started,cloud=raw.cloud_http_attempts_started,validated=raw.validated_model_responses;
+  const providers=[models.plannerProvider??"local",models.reviewerProvider??"local"];
+  if(!count(started)||started>2||!count(validated)||validated>started||
+    !count(cloud)||cloud!==providers.slice(0,started).filter(p=>p!=="local").length||
+    raw.cloud_billing_possible!==(cloud>0)||raw.all_started_responses_validated!==(started===validated))return null;
+  if(!record(raw.validated_reported_usage)||Object.keys(raw.validated_reported_usage).length!==3)return null;
+  const totals=usage(raw.validated_reported_usage,validated);
+  if(!totals)return null;
+  return {started,cloud,validated,totals,possible:cloud>0,allValidated:started===validated};
+}
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 
 export async function parseConsilium(data:unknown,meta:unknown,catalogue:Catalogue,models:LocalAgents){

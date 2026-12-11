@@ -60,6 +60,8 @@ export function parseEnvelope<T>(raw: unknown): Envelope<T> {
         typeof error.next_action === "string" ? error.next_action : undefined,
       retryable:
         typeof error.retryable === "boolean" ? error.retryable : undefined,
+      ...(isRecord(error.detail) && "review_attempts" in error.detail
+        ? {detail: {review_attempts: error.detail.review_attempts}} : {}),
     },
     meta,
     warnings,

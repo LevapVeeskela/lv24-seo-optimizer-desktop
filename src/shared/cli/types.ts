@@ -80,6 +80,7 @@ export interface CliError {
   message: string;
   next_action?: string;
   retryable?: boolean;
+  detail?: { review_attempts: unknown };
 }
 
 export interface EnvelopeBase {
