@@ -10,7 +10,7 @@ import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
 import { type parseActionCatalogue } from "../model/actionCatalogue";
 import { type GraphRequest } from "../model/evidenceGraph";
-import { parseConsilium,validReviewAgents,PROVIDERS,type ReviewProvider } from "../model/consilium";
+import { parseConsilium,parseReviewAttempts,validReviewAgents,PROVIDERS,type ReviewProvider } from "../model/consilium";
 
 type Catalogue=NonNullable<Awaited<ReturnType<typeof parseActionCatalogue>>>;
 export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogue,request,workspace,locked,onSelect,onBusy}:{
@@ -38,6 +38,7 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
     (reviewerProvider!=="local"||/^[1-9][0-9]{0,4}$/.test(reviewerPort));
   const enabled=supported&&!locked&&!busy&&valid&&catalogue.candidates.length>0&&catalogue.omitted===0&&engine.status?.configPath===workspace;
   const visible=supported&&(!cloud||cloudSupported)&&engine.status?.configPath===workspace&&result?.topTier===topTier?result:null;
+  const attempts=visible&&!visible.value.ok?parseReviewAttempts(visible.value.error.detail?.review_attempts,models):null;
   async function run(){
     if(!enabled)return;
     setBusy(true);onBusy(true);setResult(null);
@@ -81,7 +82,17 @@ export const LocalConsiliumPanel=observer(function LocalConsiliumPanel({catalogu
     {cloud&&<Notice variant="info">{t("diagnostics.consilium.cloudHint")}</Notice>}
     {topTier&&<Notice variant="info">{t("diagnostics.consilium.topTier")}</Notice>}
     <Button type="button" variant="secondary" disabled={!enabled} loading={busy} onClick={()=>void run()}>{t(cloud?"diagnostics.consilium.cloudRun":"diagnostics.consilium.run")}</Button>
-    {visible&&!visible.value.ok&&<Notice variant="error">{visible.value.error.code}: {visible.value.error.message}</Notice>}
+    {visible&&!visible.value.ok&&<>
+      <Notice variant="error">{visible.value.error.code}: {visible.value.error.message}</Notice>
+      {attempts?<div>
+        <p>{t("diagnostics.consilium.attempts")}: {attempts.started}/2</p>
+        <p>{t("diagnostics.consilium.cloudAttempts")}: {attempts.cloud}</p>
+        <p>{t("diagnostics.consilium.validatedResponses")}: {attempts.validated}/{attempts.started}</p>
+        <p>{t("diagnostics.consilium.validatedTokens")}: {attempts.totals.total_tokens}</p>
+        {!attempts.allValidated&&<Notice variant="info">{t("diagnostics.consilium.incompleteUsage")}</Notice>}
+        {attempts.possible&&<Notice variant="info">{t("diagnostics.consilium.possibleBilling")}</Notice>}
+      </div>:cloud&&visible.value.error.code!=="CANCELLED"&&<Notice variant="info">{t("diagnostics.consilium.unknownAttempts")}</Notice>}
+    </>}
     {visible?.value.ok&&!visible.parsed&&<Notice variant="error">{t("diagnostics.plan.mismatch")}</Notice>}
     {visible?.value.ok&&visible.parsed&&<>
       <Notice variant="info">{t("diagnostics.consilium.noExecution")}</Notice>

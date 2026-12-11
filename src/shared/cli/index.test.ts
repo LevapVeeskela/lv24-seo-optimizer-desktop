@@ -99,3 +99,13 @@ describe("cliRun", () => {
     }
   });
 });
+
+describe("review attempt failure transport",()=>{
+  it("retains only the optional accounting detail across IPC",async()=>{
+    const receipt={model_http_attempts_started:1};
+    invokeMock.mockResolvedValue({envelope:{ok:false,error:{code:"UPSTREAM_UNAVAILABLE",message:"failed",detail:{review_attempts:receipt,other:"not retained"}},meta:{},warnings:[]}});
+    const result=await cliRun("agent_consilium");
+    expect(result.ok).toBe(false);
+    if(!result.ok)expect(result.error.detail).toEqual({review_attempts:receipt});
+  });
+});

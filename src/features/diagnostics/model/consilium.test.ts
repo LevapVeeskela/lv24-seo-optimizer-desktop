@@ -93,3 +93,25 @@ describe("strict top-tier coverage from actual CLI",()=>{
     expect(await parseConsilium(agree.review.data,agree.review.meta,c,{...models,requireTopTier:true})).toBeNull();
   });
 });
+
+import {parseReviewAttempts} from "./consilium";
+describe("bounded model attempt accounting",()=>{
+  const mixed={...models,reviewerProvider:"groq" as const,reviewerPort:1234};
+  const raw={model_http_attempts_started:2,cloud_http_attempts_started:1,validated_model_responses:1,
+    cloud_billing_possible:true,all_started_responses_validated:false,
+    validated_reported_usage:{prompt_tokens:30,completion_tokens:5,total_tokens:35}};
+  it("validates the ordered prefix and reported token bounds",()=>{
+    expect(parseReviewAttempts(raw,mixed)).toEqual({started:2,cloud:1,validated:1,possible:true,allValidated:false,totals:raw.validated_reported_usage});
+    const first={...raw,model_http_attempts_started:1,cloud_http_attempts_started:0,cloud_billing_possible:false,all_started_responses_validated:true};
+    expect(parseReviewAttempts(first,mixed)?.possible).toBe(false);
+    const none={...first,model_http_attempts_started:0,validated_model_responses:0,validated_reported_usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0}};
+    expect(parseReviewAttempts(none,mixed)?.started).toBe(0);
+  });
+  it("rejects forged, inconsistent or missing accounting",()=>{
+    for(const v of [undefined,null,{...raw,model_http_attempts_started:3},{...raw,model_http_attempts_started:1},
+      {...raw,cloud_http_attempts_started:0},{...raw,validated_model_responses:3},{...raw,cloud_billing_possible:false},
+      {...raw,all_started_responses_validated:true},{...raw,validated_reported_usage:{prompt_tokens:4097,completion_tokens:1,total_tokens:4098}},
+      {...raw,validated_reported_usage:{...raw.validated_reported_usage,total_tokens:36}},{...raw,credential:"never render"}])
+      expect(parseReviewAttempts(v,mixed)).toBeNull();
+  });
+});
