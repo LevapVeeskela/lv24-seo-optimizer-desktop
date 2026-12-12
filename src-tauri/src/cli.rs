@@ -86,6 +86,7 @@ pub enum CliCommandId {
     JobList,
     JobStatus,
     JobRecoverInspect,
+    JobRecoverFailed,
     JobStart,
     JobRun,
     JobCancel,
@@ -224,6 +225,7 @@ impl CliCommandId {
             "job_list" => Ok(Self::JobList),
             "job_status" => Ok(Self::JobStatus),
             "job_recover_inspect" => Ok(Self::JobRecoverInspect),
+            "job_recover_failed" => Ok(Self::JobRecoverFailed),
             "job_start" => Ok(Self::JobStart),
             "job_run" => Ok(Self::JobRun),
             "job_cancel" => Ok(Self::JobCancel),
@@ -326,6 +328,7 @@ impl CliCommandId {
             Self::JobList => "job_list",
             Self::JobStatus => "job_status",
             Self::JobRecoverInspect => "job_recover_inspect",
+            Self::JobRecoverFailed => "job_recover_failed",
             Self::JobStart => "job_start",
             Self::JobRun => "job_run",
             Self::JobCancel => "job_cancel",
@@ -426,6 +429,7 @@ impl CliCommandId {
                 | Self::JobList
                 | Self::JobStatus
                 | Self::JobRecoverInspect
+                | Self::JobRecoverFailed
                 | Self::JobStart
                 | Self::JobRun
                 | Self::JobCancel
@@ -485,7 +489,8 @@ impl CliCommandId {
             | Self::KnowledgeAnnCreate
             | Self::JobStart
             | Self::JobRun
-            | Self::JobCancel => WriteKind::LocalState,
+            | Self::JobCancel
+            | Self::JobRecoverFailed => WriteKind::LocalState,
             Self::SitemapSubmit | Self::IndexNowSubmit | Self::BingSubmit => {
                 WriteKind::ProviderState
             }
@@ -496,7 +501,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl | Self::JobRun => Duration::from_secs(600),
-            Self::JobList | Self::JobStatus | Self::JobStart | Self::JobCancel | Self::JobRecoverInspect => Duration::from_secs(60),
+            Self::JobList | Self::JobStatus | Self::JobStart | Self::JobCancel | Self::JobRecoverInspect | Self::JobRecoverFailed => Duration::from_secs(60),
             Self::KnowledgeSearch | Self::KnowledgeAnnPreview | Self::KnowledgeAnnCreate => Duration::from_secs(180),
             Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
@@ -640,6 +645,7 @@ pub struct CliArgs {
     pub embedding_port: Option<u32>,
 
     pub job_id: Option<u64>,
+    pub job_request_sha256: Option<String>,
     pub job_before_id: Option<u64>,
     pub job_limit: Option<u32>,
     pub job_start_url: Option<String>,
@@ -1366,6 +1372,7 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
         CliCommandId::JobList
         | CliCommandId::JobStatus
         | CliCommandId::JobRecoverInspect
+        | CliCommandId::JobRecoverFailed
         | CliCommandId::JobStart
         | CliCommandId::JobRun
         | CliCommandId::JobCancel => {
@@ -1379,6 +1386,7 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
                     | CliCommandId::JobRun
                     | CliCommandId::JobCancel
                     | CliCommandId::JobRecoverInspect
+                    | CliCommandId::JobRecoverFailed
             ) {
                 argv.push(graph_run_id(args.job_id)?.to_string());
             }
@@ -1398,6 +1406,13 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
             }
             if command == CliCommandId::JobRun {
                 argv.push("--allow-network".into());
+            }
+            if command == CliCommandId::JobRecoverFailed {
+                argv.extend([
+                    "--request-sha256".into(),
+                    args.job_request_sha256.clone().unwrap_or_default(),
+                    "--confirm-local-interrupted".into(),
+                ]);
             }
             argv.push("--json".into());
             argv
@@ -2206,6 +2221,7 @@ fn set_arg_fields(args: &CliArgs) -> BTreeSet<&'static str> {
     add("embeddingPort", args.embedding_port.is_some());
     add("jobId", args.job_id.is_some());
     add("jobBeforeId", args.job_before_id.is_some());
+    add("jobRequestSha256", args.job_request_sha256.is_some());
     add("jobLimit", args.job_limit.is_some());
     add("jobStartUrl", args.job_start_url.is_some());
     add("jobMaxUrls", args.job_max_urls.is_some());
@@ -2519,10 +2535,12 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         CliCommandId::JobList
             | CliCommandId::JobStatus
             | CliCommandId::JobRecoverInspect
+            | CliCommandId::JobRecoverFailed
             | CliCommandId::JobStart
             | CliCommandId::JobRun
             | CliCommandId::JobCancel
     ) && (args.job_id.is_some()
+        || args.job_request_sha256.is_some()
         || args.job_before_id.is_some()
         || args.job_limit.is_some()
         || args.job_start_url.is_some()
@@ -2651,6 +2669,21 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
             validate_range(args.job_limit.unwrap_or(50), 1, 200, "jobLimit")?;
             if let Some(id) = args.job_before_id {
                 graph_run_id(Some(id))?;
+            }
+        }
+        CliCommandId::JobRecoverFailed => {
+            reject_unexpected_args(command, args, &["jobId", "jobRequestSha256"])?;
+            graph_run_id(args.job_id)?;
+            let digest = args.job_request_sha256.as_deref().unwrap_or("");
+            if digest.len() != 64
+                || !digest
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            {
+                return Err(AppError::new(
+                    "INVALID_ARGUMENT",
+                    "Expected exact lowercase request SHA-256",
+                ));
             }
         }
         CliCommandId::JobStatus | CliCommandId::JobCancel | CliCommandId::JobRecoverInspect => {
@@ -10114,6 +10147,48 @@ mod tests {
                 "INVALID_ARGUMENT"
             );
         }
+    }
+
+    #[test]
+    fn guarded_recovery_is_local_and_exact() {
+        let args = CliArgs {
+            job_id: Some(7),
+            job_request_sha256: Some("a".repeat(64)),
+            ..Default::default()
+        };
+        let cmd = CliCommandId::JobRecoverFailed;
+        assert_eq!(
+            build_argv(cmd, &args).unwrap(),
+            vec![
+                "job".to_string(),
+                "recover-failed".into(),
+                "7".into(),
+                "--request-sha256".into(),
+                "a".repeat(64),
+                "--confirm-local-interrupted".into(),
+                "--json".into()
+            ]
+        );
+        assert_eq!(cmd.write_kind(), WriteKind::LocalState);
+        assert!(cmd.requires_config());
+        assert!(!cmd.cancellable());
+        assert!(build_argv(CliCommandId::JobRecoverInspect, &args).is_err());
+        assert!(build_argv(
+            cmd,
+            &CliArgs {
+                job_request_sha256: Some("A".repeat(64)),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            cmd,
+            &CliArgs {
+                job_request_sha256: None,
+                ..args
+            }
+        )
+        .is_err());
     }
 
     #[test]

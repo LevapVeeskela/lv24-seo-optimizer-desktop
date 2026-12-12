@@ -2116,6 +2116,8 @@ export const en = {
   "jobs.recovery.active_lease": "Active lease",
   "jobs.recovery.expired_with_committed_run": "Expired lease with committed run",
   "jobs.recovery.expired_without_committed_run": "Expired lease without committed run",
+  "jobs.reconciled": "Reconciled as failed (Unix seconds)",
+  "jobs.recoverFailed": "Record interrupted job as failed",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -2118,4 +2118,6 @@ export const ru: Messages = {
   "jobs.recovery.active_lease": "Активный lease",
   "jobs.recovery.expired_with_committed_run": "Истёкший lease с сохранённым результатом",
   "jobs.recovery.expired_without_committed_run": "Истёкший lease без сохранённого результата",
+  "jobs.reconciled": "Восстановлено как failed (Unix-секунды)",
+  "jobs.recoverFailed": "Зафиксировать аварийное завершение",
 };

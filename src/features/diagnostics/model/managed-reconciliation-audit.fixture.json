@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "data": {
+    "job": {
+      "id": 1,
+      "kind": "crawl",
+      "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "failed",
+      "created_at": 100,
+      "updated_at": 1797070236,
+      "lease_until": null,
+      "cancel_requested_at": null,
+      "finished_at": 1797070236,
+      "result_run_id": 1,
+      "progress": {
+        "phase": "persisting",
+        "observed_pages": 1,
+        "http_requests": 3,
+        "updated_at": 100
+      },
+      "lease_expired": false
+    },
+    "linked_run": {
+      "id": 1,
+      "kind": "crawl",
+      "status": "partial",
+      "started_at": "2026-12-12T10:10:36+00:00",
+      "finished_at": null
+    },
+    "reconciliation": {
+      "reconciled_at": 1797070236,
+      "outcome": "failed",
+      "evidence": "local_lifetime_guard"
+    },
+    "disposition": "terminal",
+    "worker_stop_confirmed": false,
+    "replay_authorized": false,
+    "active_identity_held": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "limitations": [
+      "Ledger snapshot only; not proof of worker termination.",
+      "No release, replay or provider action authorized."
+    ]
+  },
+  "warnings": []
+}

@@ -9,6 +9,7 @@ const FEATURES = [
   "job.durable_run_link.v1",
   "job.progress.v1",
   "job.recovery_inspection.v1",
+  "job.recovery_guard.v1",
   "crawl.parallel_batches.v1",
   "crawl.adaptive_batches.v1",
   "report.weekly_anomaly.v1",

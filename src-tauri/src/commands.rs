@@ -1374,6 +1374,7 @@ pub async fn cli_run(
     let write_secret = state.inner().write_secret();
     let feature = match command {
         CliCommandId::JobRecoverInspect => Some("job.recovery_inspection.v1"),
+        CliCommandId::JobRecoverFailed => Some("job.recovery_guard.v1"),
         CliCommandId::JobList
         | CliCommandId::JobStatus
         | CliCommandId::JobStart
@@ -1447,7 +1448,10 @@ pub async fn cli_run(
     }
     if matches!(
         command,
-        CliCommandId::JobStart | CliCommandId::JobRun | CliCommandId::JobCancel
+        CliCommandId::JobStart
+            | CliCommandId::JobRun
+            | CliCommandId::JobCancel
+            | CliCommandId::JobRecoverFailed
     ) {
         cli::build_argv(command, &args)?;
         if run_id.is_some() {
@@ -1459,12 +1463,13 @@ pub async fn cli_run(
         let detail = match command {
             CliCommandId::JobStart => "Queue a local job only (no network acquisition).",
             CliCommandId::JobRun => "Run an exact queued crawl with network access. A timeout is not proof of cancellation.",
+            CliCommandId::JobRecoverFailed => "Record interrupted job as failed, only on trusted local storage. Confirm no shared/network disk, concurrent backup/restore or file replacement. The engine must verify the lifetime guard. No replay.",
             _ => "Request cooperative cancellation. Running work may still be finishing.",
         };
         let approved = app
             .dialog()
             .message(format!(
-                "{}\n\nProject: {}\nJob ID: {}\nStart URL: {}\nMaximum pages: {}",
+                "{}\n\nProject: {}\nJob ID: {}\nStart URL: {}\nMaximum pages: {}\nRequest SHA-256: {}",
                 detail,
                 config_path
                     .as_deref()
@@ -1472,7 +1477,8 @@ pub async fn cli_run(
                     .unwrap_or_default(),
                 args.job_id.map(|id| id.to_string()).unwrap_or_default(),
                 args.job_start_url.as_deref().unwrap_or(""),
-                args.job_max_urls.unwrap_or(100)
+                args.job_max_urls.unwrap_or(100),
+                args.job_request_sha256.as_deref().unwrap_or("")
             ))
             .title("Managed crawl job")
             .buttons(MessageDialogButtons::OkCancel)
