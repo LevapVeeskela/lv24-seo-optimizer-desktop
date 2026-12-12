@@ -26,6 +26,7 @@ export const CLI_COMMAND_IDS = [
   "knowledge_ann_preview",
   "knowledge_ann_create",
   "crawl",
+  "job_list", "job_status", "job_start", "job_run", "job_cancel",
   "geo_content",
   "geo_policy",
   "geo_topics",
@@ -137,6 +138,11 @@ export interface CliArgs {
   knowledgeMode?: "lexical" | "cosine" | "hybrid" | "ann";
   embeddingModel?: string;
   embeddingPort?: number;
+  jobId?: number;
+  jobBeforeId?: number;
+  jobLimit?: number;
+  jobStartUrl?: string;
+  jobMaxUrls?: number;
   start?: string;
   maxUrls?: number;
   /** Crawl only: opt in to bounded recovered markup observations. */

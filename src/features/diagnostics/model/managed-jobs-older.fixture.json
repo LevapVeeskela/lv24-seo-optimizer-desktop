@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "data": {
+    "jobs": [
+      {
+        "id": 1,
+        "kind": "crawl",
+        "request_sha256": "8c83cb220840dd506c2d7cc5bd9a9ec29630747d1a85cd89c15eb7f5e21286d0",
+        "state": "succeeded",
+        "created_at": 1797000639,
+        "updated_at": 1797000639,
+        "lease_until": null,
+        "cancel_requested_at": null,
+        "finished_at": 1797000639,
+        "result_run_id": 1,
+        "lease_expired": false
+      }
+    ],
+    "total": 4,
+    "truncated": false,
+    "next_before_id": null
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 4,
+    "truncated": false,
+    "data_age_days": 0,
+    "limitations": [
+      "Current local snapshot; not a frozen inventory."
+    ]
+  },
+  "warnings": []
+}

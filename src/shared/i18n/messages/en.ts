@@ -2084,6 +2084,23 @@ export const en = {
   "recovery.previous": "Previous",
   "recovery.next": "Next",
   "recovery.range": "{start}–{end} of {total}",
+  "jobs.title": "Managed jobs",
+  "jobs.hint": "Inspect and manage explicitly queued local crawls.",
+  "jobs.unavailable": "The selected engine does not declare managed crawl jobs.",
+  "jobs.caution": "Run requires the exact original URL and page limit. A timeout or expired lease does not prove a worker stopped. Use cooperative cancellation and refresh status.",
+  "jobs.url": "Start URL",
+  "jobs.max": "Maximum pages",
+  "jobs.id": "Job ID",
+  "jobs.queue": "Queue job",
+  "jobs.run": "Run queued job",
+  "jobs.status": "Inspect status",
+  "jobs.cancel": "Request cancellation",
+  "jobs.refresh": "Refresh jobs",
+  "jobs.total": "Total jobs",
+  "jobs.result": "Result run ID",
+  "jobs.expired": "Lease expired",
+  "jobs.next": "Older jobs",
+  "jobs.invalid": "Invalid job receipt; refresh the ledger.",
 } as const;
 
 export type MessageKey = keyof typeof en;

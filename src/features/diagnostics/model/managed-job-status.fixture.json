@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "data": {
+    "job": {
+      "id": 3,
+      "kind": "crawl",
+      "request_sha256": "4530f5edf272fb6386fbf26650680c01cfea09099cd8ae9916ec8bfb5e83fbd6",
+      "state": "running",
+      "created_at": 1797000639,
+      "updated_at": 100,
+      "lease_until": 101,
+      "cancel_requested_at": null,
+      "finished_at": null,
+      "result_run_id": null,
+      "lease_expired": true
+    }
+  },
+  "meta": {
+    "version": "0.18.0"
+  },
+  "warnings": []
+}
