@@ -1373,6 +1373,7 @@ pub async fn cli_run(
     let location = paths::locate_engine(&app)?;
     let write_secret = state.inner().write_secret();
     let feature = match command {
+        CliCommandId::JobRecoverInspect => Some("job.recovery_inspection.v1"),
         CliCommandId::JobList
         | CliCommandId::JobStatus
         | CliCommandId::JobStart

@@ -652,3 +652,25 @@ additive capability fixtures, not a change to the generated pinned 0.17.0
 contracts. The bundled engine remains 0.17.0, for which the panel is
 unavailable. Native end-to-end qualification and the coordinated engine
 upgrade remain separate gates.
+
+## Managed job progress and recovery inspection
+
+Backend f9ae937 (schema 16) adds optional durable checkpoints. Desktop
+preserves backward compatibility with schema 14/15 receipts. The panel
+shows the last recorded phase, observed page count (including failed or
+blocked observations), HTTP request count and Unix timestamp. No percent
+or ETA is inferred. Refresh uses the existing bounded read-only list/status.
+
+The recovery button additionally requires job.recovery_inspection.v1,
+independently checked by the Rust bridge. Its fixed command is
+job recover-inspect ID --json. The parser validates the disposition against
+the job state, lease and exact linked run ID and refuses any purported
+worker-stop confirmation or replay authority. No recovery apply or retry
+is exposed. A committed result can coexist with a held active identity.
+
+The two schema-16 fixtures are actual CLI outputs from f9ae937 in a
+temporary synthetic workspace: one complete crawl using MockTransport,
+and one deliberately expired claim with a synthetic committed partial run.
+No real network or production workspace was used. The 0.17.0 bundled
+engine pin and generated release contracts are unchanged. Native GUI
+qualification and a coordinated engine upgrade remain separate gates.

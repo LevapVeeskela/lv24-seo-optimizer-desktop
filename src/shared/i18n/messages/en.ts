@@ -2101,6 +2101,21 @@ export const en = {
   "jobs.expired": "Lease expired",
   "jobs.next": "Older jobs",
   "jobs.invalid": "Invalid job receipt; refresh the ledger.",
+  "jobs.recoverInspect": "Inspect recovery evidence",
+  "jobs.progress": "Checkpoint",
+  "jobs.noProgress": "No recorded checkpoint",
+  "jobs.phase.acquiring": "Acquiring",
+  "jobs.phase.analyzing": "Analyzing",
+  "jobs.phase.persisting": "Persisting",
+  "jobs.pages": "page observations",
+  "jobs.requests": "HTTP requests",
+  "jobs.checkpointAt": "Checkpoint (Unix seconds)",
+  "jobs.noReplay": "Worker termination is not proven. Replay is not authorized.",
+  "jobs.recovery.queued_not_claimed": "Queued, not claimed",
+  "jobs.recovery.terminal": "Terminal state",
+  "jobs.recovery.active_lease": "Active lease",
+  "jobs.recovery.expired_with_committed_run": "Expired lease with committed run",
+  "jobs.recovery.expired_without_committed_run": "Expired lease without committed run",
 } as const;
 
 export type MessageKey = keyof typeof en;

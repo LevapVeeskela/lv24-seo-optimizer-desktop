@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "data": {
+    "job": {
+      "id": 2,
+      "kind": "crawl",
+      "request_sha256": "44260a75d19b9a27a4ddfb09ff28da175bb41f8fbba758ae6a6305c7cc9d08e5",
+      "state": "running",
+      "created_at": 1797060645,
+      "updated_at": 100,
+      "lease_until": 101,
+      "cancel_requested_at": null,
+      "finished_at": null,
+      "result_run_id": 2,
+      "progress": {
+        "phase": "persisting",
+        "observed_pages": 2,
+        "http_requests": 4,
+        "updated_at": 100
+      },
+      "lease_expired": true
+    },
+    "linked_run": {
+      "id": 2,
+      "kind": "crawl",
+      "status": "partial",
+      "started_at": "2026-12-12T07:30:45+00:00",
+      "finished_at": null
+    },
+    "disposition": "expired_with_committed_run",
+    "worker_stop_confirmed": false,
+    "replay_authorized": false,
+    "active_identity_held": true
+  },
+  "meta": {
+    "version": "0.18.0",
+    "limitations": [
+      "Ledger snapshot only; not proof of worker termination.",
+      "No release, replay or provider action authorized."
+    ]
+  },
+  "warnings": []
+}
