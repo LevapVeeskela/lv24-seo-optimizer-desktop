@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "data": {
+    "jobs": [
+      {
+        "id": 2,
+        "kind": "crawl",
+        "request_sha256": "44260a75d19b9a27a4ddfb09ff28da175bb41f8fbba758ae6a6305c7cc9d08e5",
+        "state": "running",
+        "created_at": 1797060645,
+        "updated_at": 100,
+        "lease_until": 101,
+        "cancel_requested_at": null,
+        "finished_at": null,
+        "result_run_id": 2,
+        "progress": {
+          "phase": "persisting",
+          "observed_pages": 2,
+          "http_requests": 4,
+          "updated_at": 100
+        },
+        "lease_expired": true
+      },
+      {
+        "id": 1,
+        "kind": "crawl",
+        "request_sha256": "769bbe4872b7b8c0b5f0012c9f80a797817ffb6d1bf5a5b6086350a22d029e25",
+        "state": "succeeded",
+        "created_at": 1797060645,
+        "updated_at": 1797060645,
+        "lease_until": null,
+        "cancel_requested_at": null,
+        "finished_at": 1797060645,
+        "result_run_id": 1,
+        "progress": {
+          "phase": "persisting",
+          "observed_pages": 1,
+          "http_requests": 3,
+          "updated_at": 1797060645
+        },
+        "lease_expired": false
+      }
+    ],
+    "total": 2,
+    "truncated": false,
+    "next_before_id": null
+  },
+  "meta": {
+    "version": "0.18.0",
+    "total": 2,
+    "truncated": false,
+    "data_age_days": 0,
+    "limitations": [
+      "Current local snapshot; not a frozen inventory."
+    ]
+  },
+  "warnings": []
+}

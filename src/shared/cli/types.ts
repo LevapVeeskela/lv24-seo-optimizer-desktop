@@ -26,7 +26,7 @@ export const CLI_COMMAND_IDS = [
   "knowledge_ann_preview",
   "knowledge_ann_create",
   "crawl",
-  "job_list", "job_status", "job_start", "job_run", "job_cancel",
+  "job_list", "job_status", "job_recover_inspect", "job_start", "job_run", "job_cancel",
   "geo_content",
   "geo_policy",
   "geo_topics",

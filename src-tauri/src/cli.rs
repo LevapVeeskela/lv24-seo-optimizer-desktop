@@ -85,6 +85,7 @@ pub enum CliCommandId {
     Crawl,
     JobList,
     JobStatus,
+    JobRecoverInspect,
     JobStart,
     JobRun,
     JobCancel,
@@ -222,6 +223,7 @@ impl CliCommandId {
             "crawl" => Ok(Self::Crawl),
             "job_list" => Ok(Self::JobList),
             "job_status" => Ok(Self::JobStatus),
+            "job_recover_inspect" => Ok(Self::JobRecoverInspect),
             "job_start" => Ok(Self::JobStart),
             "job_run" => Ok(Self::JobRun),
             "job_cancel" => Ok(Self::JobCancel),
@@ -323,6 +325,7 @@ impl CliCommandId {
             Self::Crawl => "crawl",
             Self::JobList => "job_list",
             Self::JobStatus => "job_status",
+            Self::JobRecoverInspect => "job_recover_inspect",
             Self::JobStart => "job_start",
             Self::JobRun => "job_run",
             Self::JobCancel => "job_cancel",
@@ -422,6 +425,7 @@ impl CliCommandId {
                 | Self::Crawl
                 | Self::JobList
                 | Self::JobStatus
+                | Self::JobRecoverInspect
                 | Self::JobStart
                 | Self::JobRun
                 | Self::JobCancel
@@ -492,7 +496,7 @@ impl CliCommandId {
     pub fn timeout(self) -> Duration {
         match self {
             Self::Crawl | Self::JobRun => Duration::from_secs(600),
-            Self::JobList | Self::JobStatus | Self::JobStart | Self::JobCancel => Duration::from_secs(60),
+            Self::JobList | Self::JobStatus | Self::JobStart | Self::JobCancel | Self::JobRecoverInspect => Duration::from_secs(60),
             Self::KnowledgeSearch | Self::KnowledgeAnnPreview | Self::KnowledgeAnnCreate => Duration::from_secs(180),
             Self::AgentConsilium => Duration::from_secs(120),
             Self::GeoContent | Self::GeoPolicy | Self::GeoTopics | Self::GeoRegression | Self::GeoSchemaRegression => Duration::from_secs(120),
@@ -1361,13 +1365,20 @@ pub fn build_argv(command: CliCommandId, args: &CliArgs) -> AppResult<Vec<String
         ],
         CliCommandId::JobList
         | CliCommandId::JobStatus
+        | CliCommandId::JobRecoverInspect
         | CliCommandId::JobStart
         | CliCommandId::JobRun
         | CliCommandId::JobCancel => {
-            let mut argv = vec!["job".into(), command.id().trim_start_matches("job_").into()];
+            let mut argv = vec![
+                "job".into(),
+                command.id().trim_start_matches("job_").replace("_", "-"),
+            ];
             if matches!(
                 command,
-                CliCommandId::JobStatus | CliCommandId::JobRun | CliCommandId::JobCancel
+                CliCommandId::JobStatus
+                    | CliCommandId::JobRun
+                    | CliCommandId::JobCancel
+                    | CliCommandId::JobRecoverInspect
             ) {
                 argv.push(graph_run_id(args.job_id)?.to_string());
             }
@@ -2507,6 +2518,7 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
         command,
         CliCommandId::JobList
             | CliCommandId::JobStatus
+            | CliCommandId::JobRecoverInspect
             | CliCommandId::JobStart
             | CliCommandId::JobRun
             | CliCommandId::JobCancel
@@ -2641,7 +2653,7 @@ fn validate_args(command: CliCommandId, args: &CliArgs) -> AppResult<()> {
                 graph_run_id(Some(id))?;
             }
         }
-        CliCommandId::JobStatus | CliCommandId::JobCancel => {
+        CliCommandId::JobStatus | CliCommandId::JobCancel | CliCommandId::JobRecoverInspect => {
             reject_unexpected_args(command, args, &["jobId"])?;
             graph_run_id(args.job_id)?;
         }
@@ -10102,6 +10114,37 @@ mod tests {
                 "INVALID_ARGUMENT"
             );
         }
+    }
+
+    #[test]
+    fn recovery_inspection_is_read_only_and_bounded() {
+        let args = CliArgs {
+            job_id: Some(7),
+            ..Default::default()
+        };
+        let cmd = CliCommandId::JobRecoverInspect;
+        assert_eq!(
+            build_argv(cmd, &args).unwrap(),
+            ["job", "recover-inspect", "7", "--json"]
+        );
+        assert!(cmd.requires_config());
+        assert_eq!(cmd.write_kind(), CliCommandId::JobStatus.write_kind());
+        assert!(build_argv(
+            cmd,
+            &CliArgs {
+                allow_write: Some(true),
+                ..args.clone()
+            }
+        )
+        .is_err());
+        assert!(build_argv(
+            cmd,
+            &CliArgs {
+                job_id: Some(0),
+                ..Default::default()
+            }
+        )
+        .is_err());
     }
 
     #[test]

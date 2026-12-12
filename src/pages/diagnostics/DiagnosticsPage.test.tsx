@@ -76,6 +76,8 @@ describe("DiagnosticsPage", () => {
     expect(renderPage()).toContain("The selected engine does not declare managed crawl jobs.");
     expect(renderPage(false,["job.foreground_crawl.v1"])).toContain("Queue job");
     expect(renderPage(false,["job.foreground_crawl.v1"])).toContain("Request cancellation");
+    expect(renderPage(false,["job.foreground_crawl.v1"])).not.toContain("Inspect recovery evidence");
+    expect(renderPage(false,["job.foreground_crawl.v1","job.recovery_inspection.v1"])).toContain("Inspect recovery evidence");
     expect(renderPage(true,["job.foreground_crawl.v1"])).not.toContain("Queue job");
   });
 
