@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/Button";
 import { Field } from "@/shared/ui/Field";
 import { Input } from "@/shared/ui/Input";
 import { Notice } from "@/shared/ui/Notice";
-import { parseJob, parseJobPage, parseRecovery, type JobPage, type ManagedJob, type RecoveryInspection } from "../model/managedJobs";
+import { parseJob, parseJobPage, parseRecovery, parseRecoveryReceipt, type JobPage, type ManagedJob, type RecoveryInspection } from "../model/managedJobs";
 
 export const ManagedJobsPanel = observer(function ManagedJobsPanel() {
   const {engine} = useRootStore();
@@ -19,12 +19,12 @@ export const ManagedJobsPanel = observer(function ManagedJobsPanel() {
   return <section className="diagnostics-section">
     <h3>{t("jobs.title")}</h3>
     <p className="muted small">{t("jobs.hint")}</p>
-    {ready && configPath ? <JobWorkspace key={configPath} configPath={configPath} recoverySupported={engineFeatureState(engine.status,"job.recovery_inspection.v1")==="supported"}/> :
+    {ready && configPath ? <JobWorkspace key={configPath} configPath={configPath} recoverySupported={engineFeatureState(engine.status,"job.recovery_inspection.v1")==="supported"} recoveryWrite={engineFeatureState(engine.status,"job.recovery_guard.v1")==="supported"}/> :
       <Notice variant="info">{t("jobs.unavailable")}</Notice>}
   </section>;
 });
 
-function JobWorkspace({configPath,recoverySupported}:{configPath:string;recoverySupported:boolean}) {
+function JobWorkspace({configPath,recoverySupported,recoveryWrite}:{configPath:string;recoverySupported:boolean;recoveryWrite:boolean}) {
   const {t} = useI18n();
   const [page,setPage] = useState<JobPage|null>(null);
   const [url,setUrl] = useState("");
@@ -58,6 +58,10 @@ function JobWorkspace({configPath,recoverySupported}:{configPath:string;recovery
         const inspected=parseRecovery(res.data);
         if (!inspected || inspected.job.id!==args.jobId) {setError(t("jobs.invalid"));return;}
         setRecovery(inspected);setPage(null);
+      } else if (command==="job_recover_failed") {
+        const job=parseRecoveryReceipt(res.data,args.jobId!,args.jobRequestSha256!);
+        if (!job) {setError(t("jobs.invalid"));return;}
+        setReceipt(job);setPage(null);
       } else {
         const job=parseJob((res.data as {job?:unknown}|null)?.job);
         if (!job || (args.jobId !== undefined && job.id !== args.jobId)) {setError(t("jobs.invalid"));return;}
@@ -109,6 +113,12 @@ function JobWorkspace({configPath,recoverySupported}:{configPath:string;recovery
       {recovery.linked_run && (" - "+t("jobs.result")+": "+recovery.linked_run.id+" ("+recovery.linked_run.status+")")}
       <JobCheckpoint job={recovery.job}/>
       <p>{t("jobs.noReplay")}</p>
+      {recovery.reconciliation && <p>{t("jobs.reconciled")}: {recovery.reconciliation.reconciled_at}</p>}
+      {recoveryWrite && recovery.job.id===jobId && recovery.job.lease_expired &&
+        <Button variant="secondary" disabled={busy||running}
+          onClick={()=>void control("job_recover_failed",{jobId,jobRequestSha256:recovery.job.request_sha256})}>
+          {t("jobs.recoverFailed")}
+        </Button>}
     </Notice>}
     {receipt && <Notice variant="info">{t("jobs.status")}: #{receipt.id} - {receipt.state}
       {receipt.lease_expired ? " - "+t("jobs.expired") : ""}

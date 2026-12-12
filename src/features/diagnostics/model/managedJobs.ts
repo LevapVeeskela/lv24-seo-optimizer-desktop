@@ -84,6 +84,7 @@ export interface RecoveryInspection {
   job: ManagedJob;
   disposition: typeof dispositions[number];
   linked_run: {id:number;status:string} | null;
+  reconciliation?: {reconciled_at:number;outcome:"failed";evidence:"local_lifetime_guard"} | null;
 }
 export function parseRecovery(v:unknown): RecoveryInspection | null {
   if (!record(v) || v.worker_stop_confirmed !== false || v.replay_authorized !== false) return null;
@@ -101,5 +102,20 @@ export function parseRecovery(v:unknown): RecoveryInspection | null {
   const expected=job.state==="queued"?"queued_not_claimed":!active?"terminal":
     !job.lease_expired?"active_lease":linked?"expired_with_committed_run":"expired_without_committed_run";
   if(v.disposition!==expected) return null;
-  return {job,disposition:expected,linked_run:linked};
+  let reconciliation:RecoveryInspection["reconciliation"]=null;
+  if ("reconciliation" in v && v.reconciliation!==null) {
+    const audit=v.reconciliation;
+    if (!record(audit) || !integer(audit.reconciled_at) || audit.outcome!=="failed" ||
+        audit.evidence!=="local_lifetime_guard" || job.state!=="failed" ||
+        audit.reconciled_at!==job.finished_at) return null;
+    reconciliation={reconciled_at:audit.reconciled_at,outcome:"failed",evidence:"local_lifetime_guard"};
+  }
+  return {job,disposition:expected,linked_run:linked,...("reconciliation" in v?{reconciliation}:{})};
+}
+
+export function parseRecoveryReceipt(v:unknown,id:number,digest:string):ManagedJob|null {
+  if (!record(v) || v.guard_released!==true || v.replay_started!==false || !integer(v.reconciled_at)) return null;
+  const job=parseJob(v.job);
+  return job && job.id===id && job.request_sha256===digest && job.state==="failed" &&
+    job.finished_at===v.reconciled_at ? job:null;
 }

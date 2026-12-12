@@ -2118,4 +2118,6 @@ export const zh: Messages = {
   "jobs.recovery.active_lease": "有效租约",
   "jobs.recovery.expired_with_committed_run": "租约过期，已有提交结果",
   "jobs.recovery.expired_without_committed_run": "租约过期，无提交结果",
+  "jobs.reconciled": "已协调为失败（Unix 秒）",
+  "jobs.recoverFailed": "将中断任务记录为失败",
 };

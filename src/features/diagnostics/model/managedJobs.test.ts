@@ -54,3 +54,24 @@ describe("schema-16 checkpoints and recovery evidence",()=>{
     ]) expect(parseRecovery(invalid)).toBeNull();
   });
 });
+
+import failed from "./managed-recovery-failed.fixture.json";
+import audit from "./managed-reconciliation-audit.fixture.json";
+import {parseRecoveryReceipt} from "./managedJobs";
+
+describe("schema-17 guarded recovery",()=>{
+  it("validates actual failed reconciliation and durable audit",()=>{
+    const data=failed.data;
+    const receipt=parseRecoveryReceipt(data,data.job.id,data.job.request_sha256);
+    expect(receipt?.state).toBe("failed");
+    expect(receipt?.result_run_id).toBe(1);
+    expect(parseRecovery(audit.data)?.reconciliation?.evidence).toBe("local_lifetime_guard");
+    for(const invalid of [
+      {...data,guard_released:false},{...data,replay_started:true},
+      {...data,reconciled_at:0},{...data,job:{...data.job,state:"succeeded"}},
+    ]) expect(parseRecoveryReceipt(invalid,data.job.id,data.job.request_sha256)).toBeNull();
+    expect(parseRecoveryReceipt(data,data.job.id+1,data.job.request_sha256)).toBeNull();
+    expect(parseRecoveryReceipt(data,data.job.id,"b".repeat(64))).toBeNull();
+    expect(parseRecovery({...audit.data,reconciliation:{...audit.data.reconciliation,outcome:"succeeded"}})).toBeNull();
+  });
+});

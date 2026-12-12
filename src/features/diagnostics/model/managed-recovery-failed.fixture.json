@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "data": {
+    "job": {
+      "id": 1,
+      "kind": "crawl",
+      "request_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "state": "failed",
+      "created_at": 100,
+      "updated_at": 1797070236,
+      "lease_until": null,
+      "cancel_requested_at": null,
+      "finished_at": 1797070236,
+      "result_run_id": 1,
+      "progress": {
+        "phase": "persisting",
+        "observed_pages": 1,
+        "http_requests": 3,
+        "updated_at": 100
+      },
+      "lease_expired": false
+    },
+    "reconciled_at": 1797070236,
+    "guard_released": true,
+    "replay_started": false
+  },
+  "meta": {
+    "version": "0.18.0",
+    "limitations": [
+      "Local lifetime guard released; failed outcome recorded.",
+      "No replay, network acquisition or success assertion."
+    ]
+  },
+  "warnings": []
+}
