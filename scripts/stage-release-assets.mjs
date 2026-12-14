@@ -170,6 +170,23 @@ function atMostOne(label, suffix) {
   return matches[0] ?? null;
 }
 
+// Tauri's AppImage bundle tree can include linuxdeploy and plugin AppImages.
+// Match the product's exact canonical asset name, never a helper by suffix.
+function atMostOneNamed(label, name) {
+  const expected = normalizeAssetName(name);
+  const matches = files.filter((file) => basename(file).replace(/\s+/g, ".") === expected);
+  if (matches.length > 1) {
+    fail(`${label}: found ${matches.length} copies of ${expected} (${describe(matches)})`);
+  }
+  return matches[0] ?? null;
+}
+
+function exactlyOneNamed(label, name) {
+  const match = atMostOneNamed(label, name);
+  if (!match) fail(`${label}: expected product asset ${normalizeAssetName(name)}, found 0`);
+  return match;
+}
+
 /**
  * Choose the Windows updater asset the way the updater plugin can consume it.
  * Tauri 2.12.4 boolean mode signs the setup exe itself; v1Compatible/older
@@ -216,9 +233,15 @@ function chooseWindowsUpdater(setupExe) {
  * artifact the local release build actually produced.
  */
 function chooseLinuxUpdater(appImage) {
-  const tarArchive = atMostOne("Linux updater archive", ".AppImage.tar.gz");
-  const tarSignature = atMostOne("Linux updater signature", ".AppImage.tar.gz.sig");
-  const appImageSignature = atMostOne("Linux AppImage signature", `${basename(appImage)}.sig`);
+  const imageName = basename(appImage);
+  const tarArchive = atMostOneNamed("Linux updater archive", `${imageName}.tar.gz`);
+  const tarSignature = atMostOneNamed("Linux updater signature", `${imageName}.tar.gz.sig`);
+  const appImageSignature = atMostOneNamed("Linux AppImage signature", `${imageName}.sig`);
+  if ((tarArchive && dirname(tarArchive) !== dirname(appImage)) ||
+      (tarSignature && dirname(tarSignature) !== dirname(appImage)) ||
+      (appImageSignature && dirname(appImageSignature) !== dirname(appImage))) {
+    fail("Linux updater: product archive and signatures must be siblings of the AppImage");
+  }
 
   if (tarSignature && !tarArchive) {
     fail(`Linux updater: ${basename(tarSignature)} has no .AppImage.tar.gz archive`);
@@ -271,7 +294,10 @@ if (targetInfo.os === "windows") {
   installers = [setupExe];
   updater = chooseWindowsUpdater(setupExe);
 } else if (targetInfo.os === "linux") {
-  const appImage = exactlyOne("Linux AppImage", ".AppImage");
+  const appImage = exactlyOneNamed(
+    "Linux AppImage",
+    `${productName}_${version}_${targetInfo.arch}.AppImage`,
+  );
   const deb = exactlyOne("Linux deb package", ".deb");
   const rpm = exactlyOne("Linux rpm package", ".rpm");
   installers = [appImage, deb, rpm];
