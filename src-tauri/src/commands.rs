@@ -18,9 +18,9 @@ use crate::error::{AppError, AppResult, ErrorInfo};
 use crate::paths;
 use crate::settings::{Settings, SettingsPatch, SettingsStore};
 
-/// Engine 0.17.0 provides recovery and AEO evidence contracts.
+/// Engine 0.18.0 provides recovery and AEO evidence contracts.
 /// Older engines are not compatible with the complete UI.
-pub const MIN_ENGINE_VERSION: &str = "0.17.0";
+pub const MIN_ENGINE_VERSION: &str = "0.18.0";
 
 /// Progress event emitted by the Rust updater while it downloads a release.
 pub const UPDATE_PROGRESS_EVENT: &str = "update://progress";
@@ -3574,8 +3574,9 @@ mod tests {
 
     #[test]
     fn engine_version_comparison_is_numeric() {
-        assert_eq!(MIN_ENGINE_VERSION, "0.17.0");
+        assert_eq!(MIN_ENGINE_VERSION, "0.18.0");
         assert!(version_at_least(MIN_ENGINE_VERSION, MIN_ENGINE_VERSION));
+        assert!(!version_at_least("0.17.0", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.16.0", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.15.4", MIN_ENGINE_VERSION));
         assert!(!version_at_least("0.15.3", MIN_ENGINE_VERSION));
