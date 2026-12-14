@@ -1,0 +1,44 @@
+"""Independent read-only Windows staged artifact verification; optional cryptography."""
+import base64
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+directory = Path(sys.argv[1])
+config = json.loads(Path("src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
+decode = base64.b64decode
+public = decode(decode(config["plugins"]["updater"]["pubkey"]).splitlines()[1])
+(exe,) = directory.glob("*-setup.exe")
+signature = Path(str(exe) + ".sig").read_text().strip()
+lines = decode(signature).splitlines()
+raw = decode(lines[1])
+comment = lines[2].removeprefix(b"trusted comment: ")
+assert len(public) == 42 and len(raw) == 74
+assert raw[:2] == b"ED" and raw[2:10] == public[2:10]
+assert b"version:0.10.0" in comment.split(b"\t")
+assert config["plugins"]["updater"]["requireSignedVersion"] is True
+key = Ed25519PublicKey.from_public_bytes(public[10:])
+payload = exe.read_bytes()
+key.verify(raw[10:], hashlib.blake2b(payload).digest())
+key.verify(decode(lines[3]), raw[10:] + comment)
+print("NSIS_SIGNATURE_PASS", hashlib.sha256(payload).hexdigest())
+for sig, data in (
+    (raw[10:], hashlib.blake2b(payload + b"X").digest()),
+    (decode(lines[3]), raw[10:] + comment.replace(b"version:0.10.0", b"version:0.10.1")),
+):
+    try:
+        key.verify(sig, data)
+    except InvalidSignature:
+        print("TAMPERING_REJECTED")
+    else:
+        raise AssertionError("tampering accepted")
+manifest = json.loads((directory / "updater-windows-x86_64.json").read_text(encoding="utf-8"))
+assert signature in json.dumps(manifest)
+(zip_file,) = directory.glob("*portable.zip")
+digest = hashlib.sha256(zip_file.read_bytes()).hexdigest()
+assert (directory / (zip_file.name + ".sha256")).read_text().split()[0].lower() == digest
+print("PORTABLE_SHA256_PASS", digest)
