@@ -1,6 +1,6 @@
 # Security model
 
-Status: **security contract for `0.8.0` (current release, 2026-11-17; `0.7.0` is the previous
+Status: **security contract for `0.9.9` (current release, 2026-11-20; `0.8.0` is the previous
 published line).** The Rust bridge and screens are implemented in this repository. This page states the
 controls the implementation must enforce and the residual risks accepted for the pre-1.0 line; where a
 control is future work, the text says so.

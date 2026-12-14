@@ -159,10 +159,11 @@ match the pin before uploading.
 
 ### Engine compatibility
 
-- A release build bundles the exact pinned engine version. `0.9.9` bundles `lv24-seo 0.15.3`.
+- A release build bundles the exact pinned engine version. The `0.10.0` source candidate bundles
+  `lv24-seo 0.18.0`; the published `0.9.9` bundles `lv24-seo 0.15.3`.
 - The shell accepts an engine whose version is at least `MIN_ENGINE_VERSION` and marks an older one
   incompatible with a notice. It does not silently migrate commands to an older engine. The current
-  source gates at `0.15.3`.
+  source gates at `0.18.0`.
 - A development build may use `LV24_SEO_BIN` with another version; the shell records it as source
   `env` and checks the minimum version. The current UI shows the engine version, not a separate
   path/source panel. A `PATH` engine is used only when `LV24_SEO_ALLOW_PATH_ENGINE=1` is set.
@@ -175,14 +176,14 @@ Trigger: **Actions → Desktop build → Run workflow**. It has no push, pull-re
 
 | Input | Type | Default | Meaning |
 |---|---|---|---|
-| `engine_version` | string | `0.15.3` for this release | exact `lv24-seo` version bundled in the sidecar |
+| `engine_version` | string | `0.18.0` for the 0.10.0 candidate | exact `lv24-seo` version bundled in the sidecar |
 | `signed` | boolean | `false` | request OS signing/notarization; requires paid certificates that this project does not buy |
 | `publish` | boolean | `false` | create a GitHub release after every matrix build passes |
 | `tag` | string | empty | `vX.Y.Z` release tag; required when `publish=true` |
 
 The `engine_version` input must equal `scripts/cli-checksums.json`; the release gate rejects the
 manifest mismatch. The workflow input default and the pin name the same version and are bumped
-together in the release commit (`0.15.3` for the `0.9.9` line). A different value is allowed for a
+together in the release commit (`0.18.0` for the `0.10.0` candidate). A different value is allowed for a
 rebuild only when `scripts/cli-checksums.json` is updated in the same commit.
 
 ### Matrix
@@ -238,7 +239,7 @@ call, starts slowly, is AV-prone and cannot be signed correctly on macOS.
 ```bash
 # Build on the matching host; PyInstaller does not cross-compile.
 python scripts/build-sidecar.py \
-  --engine-version 0.15.3 \
+  --engine-version 0.18.0 \
   --target x86_64-pc-windows-msvc \
   --out src-tauri/engine
 ```
@@ -265,7 +266,7 @@ adjacent.
 node scripts/verify-sidecar.mjs \
   --root src-tauri/engine \
   --target x86_64-pc-windows-msvc \
-  --engine-version 0.15.3
+  --engine-version 0.18.0
 ```
 
 The strict verifier checks:
@@ -285,7 +286,7 @@ job runs the verifier with `--no-hash` (alias `--allow-rebuild`):
 node scripts/verify-sidecar.mjs \
   --root src-tauri/engine \
   --target x86_64-pc-windows-msvc \
-  --engine-version 0.15.3 \
+  --engine-version 0.18.0 \
   --no-hash \
   --report release/sidecar-checksums-x86_64-pc-windows-msvc.json
 ```
@@ -309,10 +310,10 @@ release build**:
 {
   "schemaVersion": 1,
   "engine": "lv24-seo",
-  "version": "0.15.3",
+  "version": "0.18.0",
   "python": "3.12",
-  "pydantic": "2.14.3",
-  "typer": "0.29.0",
+  "pydantic": "2.14.4",
+  "typer": "0.29.3",
   "pyinstaller": "6.22.3",
   "targets": {
     "x86_64-pc-windows-msvc": {
@@ -339,11 +340,11 @@ release build**:
 }
 ```
 
-The values above illustrate the shape; the committed file is authoritative. The Windows entry records
-the reviewed `0.15.3` build. The Linux and macOS targets are `null` until the `0.15.3` sidecar is
-rebuilt and reviewed on a matching host; a pin from an older engine does not carry over because the
-executable changes with the engine. `null` means “not pinned yet”. After a verified local build,
-compute the hash and commit the 64-hex value plus size in a focused PR
+The values above illustrate the shape; the committed file is authoritative. For the `0.10.0`
+candidate, all four targets in the committed `0.18.0` pin have `null` SHA-256 and size until each
+target is rebuilt and reviewed on a matching host; a pin from an older engine does not carry over
+because the executable changes with the engine. `null` means “not pinned yet”. After a verified local
+build, compute the hash and commit the 64-hex value plus size in a focused PR
 (`node scripts/verify-sidecar.mjs ... --write` writes the pin after a verified build).
 
 ### Why CI does not compare against the pin
